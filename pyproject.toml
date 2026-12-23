@@ -47,6 +47,8 @@ server = [
   "jinja2>=3.1",
   "markdown-it-py>=3",
   "pyjwt[crypto]>=2.8",
+  # The last release with ready-made packages for Intel Macs. Everywhere else the newest is used.
+  "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
   "itsdangerous>=2.2",
   "python-multipart>=0.0.9",
 ]

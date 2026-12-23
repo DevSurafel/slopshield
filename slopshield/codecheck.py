@@ -19,7 +19,15 @@ from tree_sitter import Node
 
 from .gitrepo import GitRepo
 from .intake import LIBRARY_FUNCTIONS
-from .models import ClaimStatus, CodeFact, FactKind, ParsedReport, PocKind, VerificationResult
+from .models import (
+    ClaimKind,
+    ClaimStatus,
+    CodeFact,
+    FactKind,
+    ParsedReport,
+    PocKind,
+    VerificationResult,
+)
 from .symbols import (
     FUNCTION_KINDS,
     Definition,
@@ -44,6 +52,10 @@ _SAYS_UNCHECKED = re.compile(
     r"|\b(?:not|doesn't|never|without)\b[^.\n]{0,20}?\b(?:check|valid|verif)\w*[^.\n]{0,25}?"
     r"\b(?:bounds?|length|size)\b"
 )
+_SIZE_WORDS = re.compile(
+    r"(?i)\b(length|size|fits?|bound\w*|room|large enough|big enough|overflow\w*|long enough)\b"
+)
+_QUOTED_CALL = re.compile(rf"\b({'|'.join(_COPIES)})\s*\(\s*([A-Za-z_]\w*)")
 _NEAR_LINE = 6
 _MAX_CALLS = 12
 
@@ -134,6 +146,39 @@ def _places(verifier: Verifier, report: ParsedReport) -> list[_Place]:
     return list(found.values())[:8]
 
 
+def _places_by_copy(verifier: Verifier, report: ParsedReport, prose: str) -> list[_Place]:
+    """Functions of the named files that hold the copy the report quotes, as in
+    ``memcpy(dbuf, ...)``. Used when it names no function, or a line that has moved."""
+    quoted = set(_QUOTED_CALL.findall(prose))
+    sinks = set(_SINK.findall(prose))
+    out: list[_Place] = []
+    for name in report.files[:3]:
+        path, exact = verifier.locate(name, verifier.ref)
+        language = language_of(path) if path and exact else None
+        source = verifier.repo.show(verifier.ref, path) if path and language else None
+        if path is None or source is None or language not in ("c", "cpp"):
+            continue
+        calls = [
+            n for n in _walk(parse_tree(language, source))
+            if n.type == "call_expression" and _callee(n) in sinks
+        ]  # fmt: skip
+        if quoted:
+            calls = [
+                c for c in calls if (_callee(c), _text(next(iter(_arguments(c)), None))) in quoted
+            ]
+        elif len(calls) > 2:
+            continue  # the report could be about any of them
+        for call in calls[:3]:
+            line = _line(call)
+            holders = [
+                d for d in definitions(language, source)
+                if d.kind == "function" and d.start <= line <= d.end
+            ]  # fmt: skip
+            if holders:
+                out.append(_Place(path, source, language, holders[-1], line))
+    return out
+
+
 # -- size checks and fixed copies --------------------------------------------------------------
 
 
@@ -149,18 +194,30 @@ def _assigns(node: Node | None, names: set[str]) -> bool:
     )
 
 
-def _compares(condition: Node, names: set[str]) -> bool:
-    """A size comparison that involves one of ``names``. Comparing with 0 or 1 limits nothing."""
+def _limits(condition: Node, names: set[str], target: str, *, stops: bool) -> bool:
+    """Does the condition set an upper limit on a size of this copy?
+
+    ``stops`` is True for an early exit, as in ``if(length >= limit) return``, and False when the
+    copy is inside, as in ``if(length < limit) copy``. A check for a minimum length has the
+    opposite direction and protects nothing, and comparing with 0 or 1 is a check for "empty".
+    """
     for node in _walk(condition):
         if node.type != "binary_expression":
             continue
+        left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
         operator = _text(node.child_by_field_name("operator"))
-        sides = [node.child_by_field_name("left"), node.child_by_field_name("right")]
-        if operator not in ("<", ">", "<=", ">=") or not names & _names(node):
+        if operator not in ("<", ">", "<=", ">="):
             continue
-        if any(re.fullmatch(r"\(?[01]\)?[uUlL]*", _text(s)) for s in sides):
+        larger, smaller = (left, right) if operator in (">", ">=") else (right, left)
+        size, limit = (larger, smaller) if stops else (smaller, larger)
+        if any(re.fullmatch(r"\(?[01]\)?[uUlL]*", _text(s)) for s in (size, limit)):
             continue
-        return True
+        if "sizeof" in _text(size) and "sizeof" not in _text(limit):
+            continue  # the buffer is on the side of the size: the wrong way round
+        if _names(size) & (names - {target}) or f"sizeof({target})" in re.sub(
+            r"\s|(?<=sizeof)(?=\w)", "", _text(limit)
+        ):
+            return True
     return False
 
 
@@ -177,7 +234,7 @@ def _sizes_of(names: set[str], body: Node, before: int) -> set[str]:
     return out
 
 
-def _guard(call: Node, body: Node, names: set[str]) -> Node | None:
+def _guard(call: Node, body: Node, names: set[str], target: str) -> Node | None:
     """The closest earlier ``if`` that compares a size of this copy and changes what happens."""
     ancestors = set()
     node: Node | None = call
@@ -191,14 +248,17 @@ def _guard(call: Node, body: Node, names: set[str]) -> Node | None:
             continue
         condition = item.child_by_field_name("condition")
         then = item.child_by_field_name("consequence")
-        if condition is None or not _compares(condition, names):
+        if condition is None:
             continue
         inside = then is not None and then.id in ancestors
         # An earlier check counts only when the copy cannot be reached around it.
-        passed = item.parent is not None and item.parent.id in ancestors
-        if (inside or (passed and (_leaves(then) or _assigns(then, names)))) and (
-            best is None or item.start_byte > best.start_byte
-        ):
+        passed = item.parent is not None and item.parent.id in ancestors and not inside
+        protects = (inside and _limits(condition, names, target, stops=False)) or (
+            passed
+            and (_leaves(then) or _assigns(then, names))
+            and _limits(condition, names, target, stops=True)
+        )
+        if protects and (best is None or item.start_byte > best.start_byte):
             best = item
     return best
 
@@ -229,6 +289,18 @@ def _allocated(target: str, body: Node, names: set[str], before: int) -> Node | 
     return None
 
 
+def _comment_above(call: Node) -> Node | None:
+    """A comment about sizes directly above the statement that holds the call."""
+    node: Node | None = call
+    while node is not None and node.type not in ("expression_statement", "declaration"):
+        node = node.parent
+    above = node.prev_named_sibling if node else None
+    if node is None or above is None or above.type != "comment":
+        return None
+    touches = int(node.start_point[0]) - int(above.end_point[0]) <= 1
+    return above if touches and _SIZE_WORDS.search(_text(above)) else None
+
+
 def _why_safe(call: Node, body: Node) -> tuple[FactKind, str, int] | None:
     """(kind, what the code does, line) if something limits this copy, else None."""
     name = _callee(call)
@@ -249,17 +321,16 @@ def _why_safe(call: Node, body: Node) -> tuple[FactKind, str, int] | None:
             f"copies the fixed text {_flat(source, 40)} ({length} bytes){into}, not input",
             _line(call),
         )
-    if size is not None:
-        if re.fullmatch(rf"\(?sizeof\s*\(?\s*\*?\s*{re.escape(target_name.lstrip('&'))}\s*\)?"
+    if size is not None and re.fullmatch(rf"\(?sizeof\s*\(?\s*\*?\s*{re.escape(target_name.lstrip('&'))}\s*\)?"
                         r"(\s*-\s*1)?\)?", _text(size)):  # fmt: skip
-            return FactKind.FIXED_COPY, f"limits the copy to {_flat(size)}", _line(call)
+        return FactKind.FIXED_COPY, f"limits the copy to {_flat(size)}", _line(call)
 
     names = _names(size) if size is not None else _names(source)
     names |= _sizes_of(_names(source), body, _line(call))
     if target.type == "identifier":
         names.add(target_name)
     names -= {n for n in names if n.isupper()}
-    guard = _guard(call, body, names)
+    guard = _guard(call, body, names, target_name)
     if guard is not None:
         condition = _flat(guard.child_by_field_name("condition"))
         return FactKind.SIZE_CHECK, f"checks the size first: if{condition}", _line(guard)
@@ -268,6 +339,11 @@ def _why_safe(call: Node, body: Node) -> tuple[FactKind, str, int] | None:
         if made is not None:
             return FactKind.SIZE_CHECK, f"allocates the buffer for this size: {_flat(made)}", _line(
                 made)  # fmt: skip
+    note = _comment_above(call)
+    if note is not None:
+        said = re.sub(r"\s+", " ", re.sub(r"^/[*/]+|\*+/$|\n\s*(\*|//)", " ", _text(note))).strip()
+        said = said if len(said) <= 160 else said[:159] + "…"
+        return FactKind.SIZE_COMMENT, f"has a comment above this copy: “{said}”", _line(note)
     return None
 
 
@@ -275,7 +351,14 @@ def _copy_facts(verifier: Verifier, report: ParsedReport, prose: str) -> list[Co
     sinks = set(_SINK.findall(prose)) - {"snprintf", "vsnprintf"}
     unchecked = _SAYS_UNCHECKED.search(prose) is not None
     out: list[CodeFact] = []
-    for place in _places(verifier, report):
+    seen: set[tuple[str, int]] = set()
+
+    def places() -> Iterator[_Place]:
+        yield from _places(verifier, report)
+        if not seen:
+            yield from _places_by_copy(verifier, report, prose)
+
+    for place in places():
         root = _function_node(place)
         body = root.child_by_field_name("body") if root else None
         if body is None:
@@ -293,19 +376,20 @@ def _copy_facts(verifier: Verifier, report: ParsedReport, prose: str) -> list[Co
         if not calls or len(calls) > _MAX_CALLS:
             continue
         reasons = [_why_safe(c, body) for c in calls]
+        seen |= {(place.path, _line(c)) for c in calls}
         # With one copy left unexplained, the report may well be about that one.
         if any(r is None for r in reasons):
             continue
-        for call, reason in zip(calls, reasons, strict=True):
+        for reason in reasons:
             assert reason is not None  # noqa: S101 - checked above
             kind, what, line = reason
             name = place.function.name
             contradicts = kind is FactKind.SIZE_CHECK and unchecked
-            question = (
-                f"{place.path}:{line} {what}. Which input still gets past it, and with what values?"
-                if kind is FactKind.SIZE_CHECK
-                else f"{place.path}:{line} {what}. How does that write outside the buffer?"
-            )
+            asks = {
+                FactKind.SIZE_CHECK: "Which input still gets past it, and with what values?",
+                FactKind.SIZE_COMMENT: "Why is that comment wrong?",
+            }.get(kind, "How does that write outside the buffer?")
+            question = f"{place.path}:{line} {what}. {asks}"
             out.append(
                 CodeFact(
                     kind=kind,
@@ -376,6 +460,37 @@ def _poc_facts(verifier: Verifier, report: ParsedReport) -> list[CodeFact]:
     ]
 
 
+def _format_fact(verifier: Verifier, report: ParsedReport) -> list[CodeFact]:
+    """A test program that passes its own format string to a printf-like function shows how that
+    function is meant to work. The bug would be the project passing input as the format."""
+    if report.vuln_class is None or "format string" not in report.vuln_class.lower():
+        return []
+    for poc in report.pocs:
+        if poc.kind not in (PocKind.C, PocKind.CPP):
+            continue
+        language = "cpp" if poc.kind is PocKind.CPP else "c"
+        for name in sorted(called_functions(language, poc.content.encode()) - LIBRARY_FUNCTIONS):
+            hit = verifier.define(name, verifier.ref)
+            source = verifier.repo.show(verifier.ref, hit[0]) if hit else None
+            if hit is None or source is None:
+                continue
+            lines = source.decode("utf-8", "replace").splitlines()[hit[1].start - 1 :][:4]
+            head = " ".join(lines).split("{")[0]
+            if re.search(r"\b(format|fmt)\b[^)]*\.\.\.", head):
+                place = f"{hit[0]}:{hit[1].start}"
+                return [
+                    CodeFact(
+                        kind=FactKind.CALLER_FORMAT,
+                        text=f"{name}() takes a format string by design, like printf(), and here "
+                        "the test program itself supplies it",
+                        location=place,
+                        question="The place where the project itself passes outside input to "
+                        f"{name}() as the format string.",
+                    )
+                ]
+    return []
+
+
 def _runs_project(script: str, repo: GitRepo) -> bool:
     stem = re.split(r"[-_.]", repo.name)[0].lower()
     return any(
@@ -404,14 +519,11 @@ def _trace_facts(verifier: Verifier, report: ParsedReport) -> list[CodeFact]:
 
 def _test_code_fact(verification: VerificationResult) -> list[CodeFact]:
     """All the code that was found is test or example code."""
-    paths: list[str] = []
-    for claim in verification.claims:
-        if claim.kind.value not in ("file", "line", "symbol") or claim.evidence.startswith("used"):
-            continue
-        if claim.status is ClaimStatus.VERIFIED:
-            match = re.match(r"([\w./+@-]+\.\w+)", claim.evidence)
-            if match:
-                paths.append(match.group(1))
+    # Only files the report names itself. A bare word may match something in a test by chance.
+    paths = [
+        c.evidence for c in verification.claims
+        if c.kind is ClaimKind.FILE and c.status is ClaimStatus.VERIFIED
+    ]  # fmt: skip
     if not paths or not all(is_test(p) for p in paths):
         return []
     return [
@@ -432,6 +544,7 @@ def check_code(
     return [
         *_copy_facts(verifier, report, prose),
         *_poc_facts(verifier, report),
+        *_format_fact(verifier, report),
         *_trace_facts(verifier, report),
         *_test_code_fact(verification),
     ]

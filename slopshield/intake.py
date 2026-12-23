@@ -529,8 +529,12 @@ def _versions(prose: str, project: str | None) -> list[str]:
         "before", "after", "since", "until", "up", "from", "in", "<=", "<", ">=", ">", "=", "==", "-",
         "–", "affected", "affects", "on", "tested", "latest", "master", "or", "than",
     }  # fmt: skip
+    names: set[str] = set()
     if project:
-        accept |= {project.lower(), f"lib{project.lower()}"}
+        # A repository is often called after its product with something added: cfgline-test.
+        stem = re.split(r"[-_.]", project.lower())[0]
+        names = {project.lower(), *([stem] if len(stem) > 2 else [])}
+        accept |= names | {f"lib{n}" for n in names}
     clean = _strip_urls(prose)
     for match in VERSION_RE.finditer(clean):
         start = clean.rfind("\n", 0, match.start()) + 1
@@ -540,7 +544,7 @@ def _versions(prose: str, project: str | None) -> list[str]:
         # A line break may separate "TLS" from "1.3".
         wrapped = clean[max(0, match.start() - 60) : match.start()].split()
         near = " ".join(tail[-4:] or wrapped[-1:]).lower()
-        if _OTHER_SOFTWARE.search(near) and not (project and previous == project.lower()):
+        if _OTHER_SOFTWARE.search(near) and previous not in names:
             continue
         # "Affected versions: cfgline 4.7.1" names a version whatever the repository is called.
         above = clean[:start].rstrip().rsplit("\n", 1)[-1]

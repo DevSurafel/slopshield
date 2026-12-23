@@ -245,6 +245,12 @@ class Verifier:
                 h for h in self.repo.grep(ref, bare, limit=200) if re.search(
                     rf"[\"']{re.escape(bare)}[\"':=]", h[2])
             ]  # fmt: skip
+        if not hits and not needle.startswith("--"):
+            # READ_ANDX is written SMB_COM_READ_ANDX in the code.
+            for path, line, text in self.repo.grep(ref, needle, word=False, code=True, limit=5):
+                longer = re.search(rf"\w*{re.escape(needle)}\w*", text)
+                if longer:
+                    return ClaimStatus.VERIFIED, f"{path}:{line}, as {longer.group(0)}"
         if not hits:
             return ClaimStatus.NOT_FOUND, "no match in code or docs"
         code = [h for h in hits if language_of(h[0]) and not is_test(h[0])]

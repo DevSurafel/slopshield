@@ -14,10 +14,11 @@ from .models import (
     Verdict,
 )
 
-
 _FACT_VALUE = {
     FactKind.SIZE_CHECK: 0.25,
     FactKind.FIXED_COPY: 0.1,
+    FactKind.SIZE_COMMENT: 0.4,
+    FactKind.CALLER_FORMAT: 0.1,
     FactKind.POC_COPY: 0.1,
     FactKind.POC_UNRELATED: 0.1,
     FactKind.FOREIGN_TRACE: 0.1,

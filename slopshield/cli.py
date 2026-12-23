@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -64,7 +66,10 @@ def parser() -> argparse.ArgumentParser:
 
     box = commands.add_parser("sandbox", help="check or build the sandbox")
     box.add_argument("action", choices=["check", "build"])
-    box.add_argument("--allow-rootful", action="store_true")
+    box.add_argument("--allow-rootful", action="store_true",
+                     help="accept a root Docker daemon without gVisor (weaker isolation)")  # fmt: skip
+    box.add_argument("--mirror", metavar="URL",
+                     help="Debian mirror for 'build', if the default one is slow")  # fmt: skip
 
     config = commands.add_parser("config", help="validate a slopshield.yml")
     config.add_argument("path", type=Path)
@@ -168,18 +173,53 @@ def _sandbox(args: argparse.Namespace) -> int:
     try:
         engine = sandbox.find_engine(args.allow_rootful)
     except sandbox.SandboxUnavailable as exc:
-        print(f"No usable sandbox: {exc}", file=sys.stderr)
+        print("No usable sandbox:", file=sys.stderr)
+        for problem in str(exc).split("; podman: "):
+            shown = problem if problem.startswith("docker: ") else f"podman: {problem}"
+            print(f"  - {shown}", file=sys.stderr)
+        print("Everything except running proofs of concept works without it.", file=sys.stderr)
         return 1
     print(f"Engine: {engine.description}")
     if args.action == "build":
         dockerfile = resources.files("slopshield").joinpath("sandbox.Dockerfile").read_bytes()
-        command = [engine.binary, "build", "-t", sandbox.DEFAULT_IMAGE, "-"]
-        return subprocess.run(command, input=dockerfile, check=False).returncode
+        return _build(engine.binary, dockerfile, args.mirror)
     ready = sandbox.image_exists(engine, sandbox.DEFAULT_IMAGE)
     print(
         f"Image {sandbox.DEFAULT_IMAGE}: {'ready' if ready else 'missing, run: slopshield sandbox build'}"
     )
     return 0 if ready else 1
+
+
+def _build(binary: str, dockerfile: bytes, mirror: str | None) -> int:
+    free = shutil.disk_usage(Path.home()).free / 1e9
+    if free < 5:
+        print(
+            f"Warning: only {free:.1f} GB of disk space is free. The image needs about 2 GB, and "
+            "a full disk can damage the engine's own files.",
+            file=sys.stderr,
+        )
+    print("Building the sandbox image. It downloads about 200 MB of compilers and tools.")
+    command = [binary, "build", "-t", sandbox.DEFAULT_IMAGE]
+    if mirror:
+        if not re.fullmatch(r"https?://[\w.:/-]+", mirror):
+            raise ValueError("--mirror must be a URL such as http://ftp.fr.debian.org/debian")
+        command += ["--build-arg", f"MIRROR={mirror.rstrip('/')}"]
+    code = subprocess.run([*command, "-"], input=dockerfile, check=False).returncode
+    if code == 0:
+        print(f"Image {sandbox.DEFAULT_IMAGE}: ready")
+        return 0
+    print(
+        "\nThe build failed. The usual reasons:\n"
+        "  - Slow or broken connection: run the same command again, it keeps what it downloaded.\n"
+        "    If it is always slow, add --mirror http://ftp.fr.debian.org/debian or another mirror\n"
+        "    from https://www.debian.org/mirror/list\n"
+        "  - 'Read-only file system' or 'Input/output error': the disk is full. Free some space,\n"
+        "    restart the engine and try again.\n"
+        f"  - 'exec format error': the base image is damaged. Run: {Path(binary).name} rmi "
+        "debian:trixie-slim",
+        file=sys.stderr,
+    )
+    return code
 
 
 def _config(args: argparse.Namespace) -> int:

@@ -24,6 +24,15 @@ STATE_LABEL = {
     "not_reproduced": "Not reproduced",
     "invalid_claims": "Invalid claims",
 }
+NEXT_STEP = {
+    "ready_for_human": "Read this one. The checks that could run found nothing against it.",
+    "needs_info": "Send the questions under “What to ask the reporter” before spending time on it.",
+    "likely_duplicate": "Compare it with the known issue under “Duplicates”.",
+    "not_reproduced": "The proof of concept did not show the bug here. See “Reproduction” for what "
+    "happened, and ask for the exact version and setup.",
+    "invalid_claims": "Most of the code it describes was not found. Ask where that code is, or "
+    "close the report.",
+}
 _ZWSP = "\u200b"
 
 
@@ -165,6 +174,8 @@ def render_card(result: TriageResult) -> str:
             f"**Priority {verdict.priority}/100 · {STATE_LABEL[verdict.state.value]}**",
             "",
             f"> {_headline(verdict.headline)}",
+            "",
+            f"**Next step:** {NEXT_STEP[verdict.state.value]}",
         ]
     out += ["", "### Summary", _headline(report.summary)]
     if verdict and verdict.observations:

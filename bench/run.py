@@ -15,6 +15,12 @@ What it measures, and how honestly:
 * Hallucinated-function detection is observed on the real AI-slop reports curl listed publicly: for
   every function or file named in those report titles, the label is whatever the real curl tree says
   right now. We store links and those names only, never the report bodies.
+* Rejected reports: public reports that curl's maintainers closed as invalid, restated in our own
+  words. Some were used while writing the checks and some were held out; the first result on the
+  held-out ones is recorded in the data file and never updated.
+* False alarms: curl's own advisories go through the same checks. Their claims are true, so every
+  doubt is a mistake of ours. The misreadings found this way were fixed, so this set now guards
+  against regressions; it is not an independent test.
 * Affected-version range is checked against each real advisory's stated range, starting from the
   public "Introduced-in" commit.
 * Reproduction and bisect run only against the project's own deliberately-vulnerable fixtures. The
@@ -26,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 import time
@@ -39,11 +46,12 @@ from slopshield.gitrepo import GitRepo, version_tuple
 from slopshield.intake import parse_report
 from slopshield.models import Claim, ClaimKind, ClaimStatus, ReproOutcome
 from slopshield.symbols import FUNCTION_KINDS, definitions, language_of
-from slopshield.verify import Verifier, choose_ref
+from slopshield.verify import Verifier, choose_ref, verify
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 CURL = "https://github.com/curl/curl"
+ADVISORIES = "https://github.com/curl/curl-www"
 
 
 @dataclass
@@ -90,9 +98,10 @@ def claim_verification(repo: GitRepo, ref: str, sha: str) -> Metric:
     verifier = Verifier(repo, sha)
     symbols = _sample_real_symbols(repo, sha, 60)
     cases: list[tuple[Claim, bool]] = []  # (claim, should_verify)
-    others = {s[1] for s in symbols}
+    others = sorted({s[1] for s in symbols})
     for name, path, line in symbols:
-        elsewhere = next((p for p in others if p != path), path)
+        # A file that never mentions the function, and the same one on every run.
+        elsewhere = next(p for p in others if p != path and name not in (repo.text(sha, p) or ""))
         cases.append((Claim(kind=ClaimKind.SYMBOL, text="", value=name, file=path), True))
         cases.append((Claim(kind=ClaimKind.FILE, text="", value=path), True))
         cases.append((Claim(kind=ClaimKind.LINE, text="", value="", file=path, line=line), True))
@@ -176,6 +185,96 @@ def slop_tokens(repo: GitRepo, ref: str, sha: str) -> Metric:
             "reports": len(data["reports"]),
             "ref": ref,
         },
+        rows,
+    )
+
+
+# -- 2b. real reports with a known outcome -------------------------------------------------------
+
+
+def _static_config() -> Config:
+    config = Config()
+    config.stages.reproduce = False
+    config.dedup.embeddings = "hashing"
+    return config
+
+
+def rejected_reports(repo: GitRepo) -> Metric:
+    """Reports that curl's maintainers rejected. Names and claims only; nothing is run."""
+    from slopshield.pipeline import triage
+
+    data = json.loads((DATA / "public_reports.json").read_text())
+    rows: list[dict[str, Any]] = []
+    for item in data["reports"]:
+        report = parse_report(item["restated"], project="curl")
+        result = triage(repo, report, _static_config(), save=False)
+        assert result.verdict and result.verification
+        rows.append(
+            {
+                "id": item["id"],
+                "split": item["split"],
+                "state": result.verdict.state.value,
+                "priority": result.verdict.priority,
+                "facts": [f"{f.kind.value} at {f.location}" for f in result.verification.facts],
+            }
+        )
+    ready = sum(r["state"] == "ready_for_human" for r in rows)
+    with_fact = sum(bool(r["facts"]) for r in rows)
+    first = data["first_run_on_held_out"]
+    return Metric(
+        "rejected_reports",
+        f"{len(rows) - ready} of {len(rows)} kept out of 'ready for human'; a specific fact against "
+        f"the report found in {with_fact} of {len(rows)}. On the {first['reports']} held-out reports "
+        f"the first run found one in {first['with_fact']} and let {first['ready_for_human']} through",
+        {
+            "reports": len(rows),
+            "ready_for_human": ready,
+            "with_fact": with_fact,
+            "highest_priority": max(r["priority"] for r in rows),
+            "first_run_on_held_out": first,
+        },
+        rows,
+    )
+
+
+def open_advisories(cache: Path) -> Path:
+    target = cache / "curl-www"
+    if not target.exists():
+        print("  cloning curl's website (once), for its advisories…")
+        subprocess.run(
+            ["git", "clone", "--quiet", "--depth", "1", ADVISORIES, str(target)], check=True
+        )
+    return target / "docs"
+
+
+def genuine_advisories(repo: GitRepo, docs: Path) -> Metric:
+    """False alarms: curl's own published advisories, whose claims are true by definition."""
+    rows: list[dict[str, Any]] = []
+    total = 0
+    for path in sorted(docs.glob("CVE-*.md")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        body = re.search(r"VULNERABILITY\n-+\n(.*?)\nINFO\n", text, re.S)
+        versions = re.search(r"Affected versions: curl [\d.]+ to and including ([\d.]+)", text)
+        if not body or not versions:
+            continue
+        total += 1
+        title = text.splitlines()[0]
+        report = parse_report(
+            f"# {title}\n\n{body.group(1)}\n\nAffected version: {versions.group(1)}\n",
+            project="curl",
+        )
+        result = verify(repo, report)
+        wrong = [
+            f"{c.text}: {c.evidence}"
+            for c in result.claims
+            if c.status in (ClaimStatus.NOT_FOUND, ClaimStatus.MISMATCH)
+        ] + [f.text for f in result.facts]
+        if wrong:
+            rows.append({"id": path.stem, "doubted": wrong})
+    return Metric(
+        "genuine_advisories",
+        f"{len(rows)} of {total} genuine curl advisories wrongly doubted",
+        {"advisories": total, "wrongly_doubted": len(rows)},
         rows,
     )
 
@@ -392,6 +491,8 @@ def write_results(metrics: list[Metric], seconds: float) -> None:
     titles = {
         "claim_verification": "Claim verification (constructed labels, real curl)",
         "slop_report_tokens": "Hallucinated names in real AI-slop reports",
+        "rejected_reports": "Real reports that curl rejected (restated)",
+        "genuine_advisories": "False alarms on genuine curl advisories",
         "affected_range": "Affected-range from the introducing commit (real curl CVEs)",
         "duplicate_detection": "Related-advisory retrieval (real curl families)",
         "reproduction": "Reproduction and bisect (fixtures only)",
@@ -428,6 +529,8 @@ def main(argv: list[str] | None = None) -> int:
         sha, label, _ = choose_ref(curl, parse_report("# x"), None)
         metrics.append(claim_verification(curl, label, sha))
         metrics.append(slop_tokens(curl, label, sha))
+        metrics.append(rejected_reports(curl))
+        metrics.append(genuine_advisories(curl, open_advisories(args.cache)))
         metrics.append(affected_range(curl))
         metrics.append(duplicate_detection(curl))
         print("reproduction on the fixtures…")

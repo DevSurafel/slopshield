@@ -121,7 +121,16 @@ class GitRepo:
                 check=False,
             )
             if done.returncode != 0:
-                raise GitError(f"could not clone {location}: {done.stderr.strip()[-400:]}")
+                said = done.stderr.strip()[-400:]
+                hint = ""
+                if re.search(
+                    r"could not read Username|not found|Authentication|denied", said, re.I
+                ):
+                    hint = (
+                        "\n  Check the name. For a private repository, set GITHUB_TOKEN, or clone it"
+                        " yourself and pass the folder with --repo."
+                    )
+                raise GitError(f"could not clone {location}: {said}{hint}")
             partial.rename(target)
         elif fetch:
             repo.git("fetch", "--quiet", "--prune", "origin")

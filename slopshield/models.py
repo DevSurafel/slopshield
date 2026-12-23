@@ -103,6 +103,8 @@ class ParsedReport(BaseModel):
 class FactKind(StrEnum):
     SIZE_CHECK = "size_check"
     FIXED_COPY = "fixed_copy"
+    SIZE_COMMENT = "size_comment"
+    CALLER_FORMAT = "caller_format"
     POC_COPY = "poc_copy"
     POC_UNRELATED = "poc_unrelated"
     FOREIGN_TRACE = "foreign_trace"
