@@ -11,7 +11,8 @@ You need a host with a container engine (rootless Docker or Podman, ideally with
 GitHub → Settings → Developer settings → GitHub Apps → New GitHub App.
 
 - **Webhook URL** `https://YOUR_DOMAIN/webhook`, and set a **webhook secret**.
-- **Callback URL** `https://YOUR_DOMAIN/callback`, request user authorization (OAuth) during install.
+- **Callback URL** `https://YOUR_DOMAIN/callback`. Leave **"Request user authorization (OAuth) during installation"
+  off**: the dashboard starts its own sign-in, and one started by GitHub is refused.
 - **Repository permissions** (least privilege):
   - Repository security advisories: **Read** (Write only if you set `posting.advisory_comment: true`)
   - Issues: **Read** (Write only for `posting.issue_comment` / `pr_comment`)
@@ -21,7 +22,10 @@ GitHub → Settings → Developer settings → GitHub Apps → New GitHub App.
 - **Subscribe to events:** Repository advisory, Issues, Pull request, Issue comment.
 - Generate a **private key** (`.pem`) and note the **App ID** and the **OAuth client id/secret**.
 
-The app requests no more than this, and the same list is in the README.
+The app needs no more than this. If events don't arrive, check that they are ticked under
+**Permissions & events** and that you accepted any new permissions for the installation.
+
+To try it on your own computer first, without a domain, see [TRY-IT.md](TRY-IT.md).
 
 ## 2. Configure
 

@@ -35,8 +35,10 @@ A few things I decided deliberately:
   that ran. It's "worth a look," not proof — I'd rather be honest about that than oversell it.
 - The benchmark does not build or run working exploits against real software. Reproduction is measured
   on deliberately-vulnerable fixtures; against real curl it only does static checks and version
-  arithmetic. Numbers (regenerate with `python -m bench.run`): claim verification P/R 0.994/1.000 on
-  420 constructed claims; first-affected-release from the public introducing commit correct on 118/124
+  arithmetic. Numbers (regenerate with `python -m bench.run`): claim verification P/R 1.000/1.000 on
+  420 constructed claims; 0 of 177 genuine curl advisories wrongly doubted; of 16 public reports curl
+  rejected (restated), none reaches the top, and for 10 it names a concrete fact against the report
+  (on the 8 I held out, the first run managed 1, so treat that number with care); first-affected-release from the public introducing commit correct on 118/124
   real curl CVEs; related-advisory retrieval 20/23 in top-3; reproduction+bisect 3/3 and 2/2 on the
   fixtures. And of the function/file names in the AI-slop report titles curl listed publicly, 2/11 are
   pure hallucinations — the other 9 are real code cited toward a wrong conclusion, which is the harder

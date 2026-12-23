@@ -3,7 +3,7 @@
 **Verify before you read. Automated triage for AI-era bug reports and pull requests.**
 
 Open-source maintainers are no longer drowning in obvious junk — they are drowning in *plausible*
-reports. curl's maintainer Daniel Stenberg wrote in 2025 that the slop reports were
+reports. curl's maintainer Daniel Stenberg wrote that since spring 2026 the slop reports are
 ["practically gone"](https://daniel.haxx.se/blog/tag/ai/) and that the problem had become **high
 volume, high quality**: curl now gets more than one security report a day, four to five times the
 2024 rate, almost all AI-assisted, each hundreds of lines long and expensive to read. A maintainer's
@@ -49,7 +49,7 @@ A real card from the test fixture `cfgline` (a deliberately-vulnerable toy proje
 > | Constant CFG_NAME_MAX exists | ✅ verified | `src/cfgline.c:7` |
 >
 > **Reproduction** — reproduced: observed heap-buffer-overflow, which fits the claimed class.
-> Sandbox: rootless Docker. *(the card shows the exact script that ran and trimmed ASan output)*
+> Sandbox: docker, root daemon, no gVisor, seccomp. *(the card shows the exact script that ran and trimmed ASan output)*
 >
 > **Bisect** — introduced by `536e76f7a432` “Simplify cfg_parse_line”; releases affected v1.1.0 to
 > v1.2.0; confidence high, 5 revisions tested.
@@ -61,6 +61,16 @@ A real card from the test fixture `cfgline` (a deliberately-vulnerable toy proje
 > *How the priority was calculated* and *Drafts* (reply, regression test, patch, advisory) are
 > collapsed sections. Footer: SlopShield version, which models were used, and the time taken.
 
+When every name is real but the bug isn't there, the card shows what a maintainer would point out.
+This is from a restated public report that curl rejected (#3392174):
+
+> **Priority 30/100 · Needs info**
+>
+> **What the code shows** — `Curl_ws_request()` checks the size first: `if(randlen >= sizeof(keyval))`,
+> while the report says there is no such check (`lib/ws.c:1283`)
+>
+> **What to ask the reporter** — Which input still gets past it, and with what values?
+
 And when a report cites code that does not exist — the classic hallucination — the card says so plainly
 and the item drops to the bottom of the queue, marked **Invalid claims**, with every missing symbol
 listed and its evidence (`no match`).
@@ -69,9 +79,12 @@ listed and its evidence (`no match`).
 
 ```sh
 pip install slopshield                 # not yet on PyPI for 0.1; use: pip install -e .
-slopshield sandbox build               # build the reproduction sandbox image (needs Docker/Podman)
+slopshield sandbox build               # build the sandbox image (Docker/Podman; --mirror if it's slow)
 slopshield triage report.md --repo https://github.com/you/yourproject
 ```
+
+New here? [docs/TRY-IT.md](docs/TRY-IT.md) goes from two practice reports to a real project, step by
+step.
 
 `report.md` can be anything — a HackerOne copy-paste, an email, a mailing-list post, a GitHub advisory
 JSON. That is the point of the CLI: projects like curl that do not take reports through GitHub can
@@ -91,7 +104,11 @@ schema-validated extras, and any name it extracts is dropped unless it appears v
 2. **Claim verification** (static, no code run) — for every claim, check against the referenced commit
    whether the file, symbol, line, quoted snippet, version and options actually exist. Symbols are
    found with tree-sitter (C, C++, Python, JS/TS, Go, Rust, Java). This alone catches hallucinated
-   functions.
+   functions. Then it reads the code around the named place (C and C++) for facts that speak against
+   the report: a size check before the copy, a copy of fixed text, a comment explaining why it fits, a
+   PoC that carries its own copy of the function or never calls the project, or a crash log from the
+   reporter's own program. These become questions, never a rejection, and a reproduced crash
+   overrules them.
 3. **Duplicate & known-issue detection** — compare against earlier reports, the repo's advisories and
    issues, and optionally OSV.dev, using local embeddings plus structural matching (same
    file/function/CWE), and — once a bug is reproduced — the crash site and introducing commit.
@@ -115,7 +132,10 @@ curl's own source and public advisories, or construction — never our opinion.
 
 | What | Result |
 |---|---|
-| Claim verification (precision / recall / F1) on 420 constructed claims against real curl | **0.994 / 1.000 / 0.997** |
+| Claim verification (precision / recall / F1) on 420 constructed claims against real curl | **1.000 / 1.000 / 1.000** |
+| Public reports that curl rejected, restated: kept out of "Ready for human" | **16 of 16** |
+| …with a specific fact in the code or PoC against the report | **10 of 16**; on the 8 held-out ones the first run found 1 |
+| Genuine curl advisories wrongly doubted (false alarms) | **0 of 177**, after fixing 16 found this way |
 | Function/file names in real AI-slop report **titles** not present in current curl | **2 of 11** (the other 9 are real code cited toward a wrong conclusion) |
 | First affected release computed correctly from the public "Introduced-in" commit, real curl CVEs | **118 of 124 (95.2%)** |
 | A true relative in the top 3 for related real curl advisory families (precision@3 proxy) | **20 of 23 (87%)** |
@@ -163,6 +183,13 @@ SlopShield do the verification work on what arrives.
 
 ## Limitations
 
+- **It can't tell that a bug is absent.** The code checks cover common copy mistakes in C and C++.
+  Reports about logic errors, double frees or races with real names and no PoC still need a person;
+  they get "Needs info" and a middle score.
+- **A size check can itself be wrong**, which is how many real bugs look. The card says "ask", not
+  "reject", and you should read it that way.
+- The rejected reports in the benchmark are few, all from curl, and restated by us. No maintainer has
+  used SlopShield on live reports yet.
 - The reproduction oracle can in principle be fooled by a PoC crafted to fake a crash in project code;
   it refuses the obvious cases and **always shows the exact script**, so treat `reproduced` as "worth a
   look", not proof. Read [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).

@@ -8,7 +8,7 @@ from collections import Counter
 from rapidfuzz import fuzz
 
 from .gitrepo import GitRepo
-from .intake import LIBRARY_FUNCTIONS
+from .intake import LIBRARY_FUNCTIONS, described_text
 from .models import Claim, ClaimKind, ClaimStatus, ParsedReport, VerificationResult
 from .symbols import Definition, find_definition, language_of
 
@@ -100,6 +100,8 @@ class Verifier:
     def _file(self, claim: Claim, ref: str) -> Outcome:
         found, exact = self.locate(claim.value, ref)
         if found is None:
+            if "/" not in claim.value and re.search(r"\.(txt|json|ya?ml|md|toml|in)$", claim.value):
+                return ClaimStatus.UNVERIFIABLE, "may be a data file of the reporter's"
             return ClaimStatus.NOT_FOUND, "no match"
         if exact:
             return ClaimStatus.VERIFIED, found
@@ -112,7 +114,7 @@ class Verifier:
     ) -> tuple[str, Definition] | None:
         paths = [h[0] for h in self.repo.grep(ref, name) if language_of(h[0])]
         counts = Counter(paths)
-        order = sorted(counts, key=lambda p: (p != prefer, _is_test(p), p.endswith(".h"), p))
+        order = sorted(counts, key=lambda p: (p != prefer, is_test(p), p.endswith(".h"), p))
         best: tuple[str, Definition] | None = None
         for path in order[:80]:
             source = self.repo.show(ref, path)
@@ -128,10 +130,17 @@ class Verifier:
         name = claim.value
         where, _ = self.locate(claim.file, ref) if claim.file else (None, False)
         if name in LIBRARY_FUNCTIONS:
-            hits = self.repo.grep(ref, name, paths=[where] if where else None, limit=5)
-            hits = [h for h in hits if language_of(h[0])]
+            paths = [where] if where else None
+            hits = self.repo.grep(ref, name, paths=paths, code=True, limit=5)
             if hits:
                 return ClaimStatus.VERIFIED, f"used at {hits[0][0]}:{hits[0][1]}"
+            # Projects wrap these: Curl_strdup(), xmalloc(), g_free().
+            hits = self.repo.grep(ref, f"{name}(", paths=paths, code=True, word=False, limit=5)
+            if hits:
+                return (
+                    ClaimStatus.VERIFIED,
+                    f"used at {hits[0][0]}:{hits[0][1]}, through a wrapper",
+                )
             if claim.file and where is None:
                 return ClaimStatus.NOT_FOUND, f"no match; {claim.file} does not exist"
             return ClaimStatus.NOT_FOUND, f"not used in {where or 'the project'}"
@@ -236,15 +245,23 @@ class Verifier:
                 h for h in self.repo.grep(ref, bare, limit=200) if re.search(
                     rf"[\"']{re.escape(bare)}[\"':=]", h[2])
             ]  # fmt: skip
+        if not hits and not needle.startswith("--"):
+            # READ_ANDX is written SMB_COM_READ_ANDX in the code.
+            for path, line, text in self.repo.grep(ref, needle, word=False, code=True, limit=5):
+                longer = re.search(rf"\w*{re.escape(needle)}\w*", text)
+                if longer:
+                    return ClaimStatus.VERIFIED, f"{path}:{line}, as {longer.group(0)}"
         if not hits:
             return ClaimStatus.NOT_FOUND, "no match in code or docs"
-        code = [h for h in hits if language_of(h[0]) and not _is_test(h[0])]
+        code = [h for h in hits if language_of(h[0]) and not is_test(h[0])]
         path, line, _ = (code or hits)[0]
         return ClaimStatus.VERIFIED, f"{path}:{line}"
 
 
-def _is_test(path: str) -> bool:
-    return bool(re.search(r"(^|/)(tests?|testing|spec|examples?)(/|$)|(^|/)test_", path))
+def is_test(path: str) -> bool:
+    return bool(
+        re.search(r"(^|/)(tests?|testing|spec|examples?|fuzz(ing)?|bench\w*)(/|$)|(^|/)test_", path)
+    )
 
 
 def _whole(needle: str, line: str) -> bool:
@@ -292,10 +309,33 @@ def verify(repo: GitRepo, report: ParsedReport, ref: str | None = None) -> Verif
     sha, label, reason = choose_ref(repo, report, ref)
     fallback = repo.resolve(repo.default_ref())
     verifier = Verifier(repo, sha, fallback)
-    return VerificationResult(
+    result = VerificationResult(
         ref=sha,
         ref_label=label,
         ref_reason=reason,
         fallback_ref=fallback,
-        claims=[verifier.check(c) for c in report.claims],
+        claims=_own_files([verifier.check(c) for c in report.claims]),
     )
+    from .codecheck import check_code
+
+    result.facts = check_code(verifier, report, result, described_text(report.text))
+    return result
+
+
+def _own_files(claims: list[Claim]) -> list[Claim]:
+    """A real crash passes through the reporter's test program too. Its files are not a claim about
+    the project, as long as the trace also goes through the project."""
+    traced = [c for c in claims if c.from_trace]
+    if not any(c.status is ClaimStatus.VERIFIED for c in traced):
+        return claims
+    return [
+        c.model_copy(
+            update={
+                "status": ClaimStatus.UNVERIFIABLE,
+                "evidence": "not in the project; probably the reporter's test program",
+            }
+        )
+        if c.from_trace and c.status is ClaimStatus.NOT_FOUND
+        else c
+        for c in claims
+    ]

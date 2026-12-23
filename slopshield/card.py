@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from .models import Claim, ClaimKind, ClaimStatus, ReproOutcome, TriageResult
+from .verdict import open_facts
 
 STATUS_LABEL = {
     ClaimStatus.VERIFIED: "✅ verified",
@@ -22,6 +23,15 @@ STATE_LABEL = {
     "likely_duplicate": "Likely duplicate",
     "not_reproduced": "Not reproduced",
     "invalid_claims": "Invalid claims",
+}
+NEXT_STEP = {
+    "ready_for_human": "Read this one. The checks that could run found nothing against it.",
+    "needs_info": "Send the questions under “What to ask the reporter” before spending time on it.",
+    "likely_duplicate": "Compare it with the known issue under “Duplicates”.",
+    "not_reproduced": "The proof of concept did not show the bug here. See “Reproduction” for what "
+    "happened, and ask for the exact version and setup.",
+    "invalid_claims": "Most of the code it describes was not found. Ask where that code is, or "
+    "close the report.",
 }
 _ZWSP = "\u200b"
 
@@ -117,6 +127,17 @@ def _claims(result: TriageResult) -> list[str]:
     return out
 
 
+def _facts(result: TriageResult) -> list[str]:
+    facts = open_facts(result)
+    if not facts:
+        return []
+    out = ["### What the code shows", "The names are only part of it. Around the named code:"]
+    out += [f"- {_headline(f.text[0].upper() + f.text[1:])} ({code(f.location)})" for f in facts]
+    out.append("")
+    out.append("These are facts to ask about, not proof that the report is wrong.")
+    return out
+
+
 def _reproduction(result: TriageResult) -> list[str]:
     repro = result.repro
     if repro is None:
@@ -153,6 +174,8 @@ def render_card(result: TriageResult) -> str:
             f"**Priority {verdict.priority}/100 · {STATE_LABEL[verdict.state.value]}**",
             "",
             f"> {_headline(verdict.headline)}",
+            "",
+            f"**Next step:** {NEXT_STEP[verdict.state.value]}",
         ]
     out += ["", "### Summary", _headline(report.summary)]
     if verdict and verdict.observations:
@@ -160,6 +183,7 @@ def render_card(result: TriageResult) -> str:
     if result.notes:
         out += [""] + [f"- {esc(n)}" for n in result.notes]
     out += ["", *_claims(result)]
+    out += ["", *_facts(result)]
     out += ["", *_reproduction(result)]
 
     if result.dedup is not None:
@@ -212,7 +236,7 @@ def render_card(result: TriageResult) -> str:
         ]
 
     if verdict and verdict.missing:
-        out += ["", "### Missing information"] + [f"- {esc(m)}" for m in verdict.missing]
+        out += ["", "### What to ask the reporter"] + [f"- {esc(m)}" for m in verdict.missing]
 
     if result.drafts:
         parts = [

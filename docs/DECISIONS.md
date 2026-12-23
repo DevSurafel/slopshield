@@ -69,6 +69,17 @@ One line per non-obvious choice: the decision, why, and how to change it. Newest
 - **Severity and novelty signals are scaled by the evidence ratio,** so a scary CVSS draft on a report
   whose claims don't hold cannot push it up the queue.
 
+- **Facts against a report are questions, not verdicts.** A report whose names are all real can still
+  be wrong, and the usual reason is visible in the code: a size check, a constant, a comment. The code
+  check (`codecheck.py`) reports it with its location and asks the reporter about it. It never moves a
+  report to "Invalid claims", because a wrong size check is also how many real bugs look. A copy with
+  no explanation silences the check for that function, a check for a minimum length doesn't count, and
+  a reproduced crash overrules everything.
+- **A report without a proof of concept can't reach the top.** Real names alone used to give about 90.
+  "No proof" now counts as weak evidence instead of being left out of the average.
+- **`cryptography<49` on Intel Macs only.** Later releases have no ready-made package for them, and
+  building it needs Rust. Intel Macs therefore stop getting its updates; use Linux for production.
+
 ## Environment decisions made while building
 
 - The build sandbox needs a container engine with gVisor, or rootless Docker/Podman, or (only with
@@ -92,6 +103,9 @@ One line per non-obvious choice: the decision, why, and how to change it. Newest
   reports curl listed publicly, affected-version-range arithmetic from the public "Introduced-in"
   commit, and related-advisory retrieval. Ground truth is curl's own source and advisories, not our
   judgement. See `bench/README.md`.
+- **Rejected reports are restated, not copied.** `bench/data/public_reports.json` holds the link, the
+  outcome and our own short wording with the same names and claims. Report text belongs to its author,
+  and exploit code is left out.
 - To widen the real-CVE reproduction coverage, a maintainer can add their own fixtures under
   `tests/fixtures/` with a known introducing commit; the end-to-end test and the benchmark pick them
   up. We do not accept real-software exploit PoCs into this repository.

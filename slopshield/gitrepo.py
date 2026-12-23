@@ -14,6 +14,8 @@ import subprocess
 from functools import cached_property
 from pathlib import Path
 
+from .symbols import EXTENSIONS
+
 MAX_BLOB = 4_000_000
 _VERSION = re.compile(r"\d+(?:[._-]\d+)+|\d+")
 _PRERELEASE = re.compile(
@@ -119,7 +121,16 @@ class GitRepo:
                 check=False,
             )
             if done.returncode != 0:
-                raise GitError(f"could not clone {location}: {done.stderr.strip()[-400:]}")
+                said = done.stderr.strip()[-400:]
+                hint = ""
+                if re.search(
+                    r"could not read Username|not found|Authentication|denied", said, re.I
+                ):
+                    hint = (
+                        "\n  Check the name. For a private repository, set GITHUB_TOKEN, or clone it"
+                        " yourself and pass the folder with --repo."
+                    )
+                raise GitError(f"could not clone {location}: {said}{hint}")
             partial.rename(target)
         elif fetch:
             repo.git("fetch", "--quiet", "--prune", "origin")
@@ -221,13 +232,17 @@ class GitRepo:
         *,
         word: bool = True,
         paths: list[str] | None = None,
+        code: bool = False,
         limit: int = 400,
     ) -> list[tuple[str, int, str]]:
-        """Fixed-string search. Returns (path, line number, line)."""
+        """Fixed-string search. Returns (path, line number, line). ``code`` skips docs and logs."""
         args = ["grep", "-n", "-I", "-F", "-z", "--full-name", "-m", "50"]
         if word:
             args.append("-w")
-        args += ["-e", needle, ref, "--", *(f":(literal){p}" for p in paths or [])]
+        where = [f":(literal){p}" for p in paths or []]
+        if code and not where:
+            where = [f":(glob)**/*{suffix}" for suffix in EXTENSIONS]
+        args += ["-e", needle, ref, "--", *where]
         out = self.git(*args, ok=(0, 1))
         hits: list[tuple[str, int, str]] = []
         prefix = f"{ref}:"

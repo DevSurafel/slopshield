@@ -7,6 +7,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterable
 
+import httpx
 from cvss.exceptions import CVSSError
 
 from . import __version__
@@ -113,6 +114,18 @@ def triage(
     return result
 
 
+def _why(exc: Exception) -> str:
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (403, 404):
+            return (
+                f" (GitHub answered {code}: give the app read access to 'Repository security "
+                "advisories', or the repository does not have them)"
+            )
+        return f" (the server answered {code})"
+    return f" ({type(exc).__name__})"
+
+
 def _dedup(
     result: TriageResult, config: Config, store: Store | None, sources: dict[str, Source]
 ) -> list[KnownIssue]:
@@ -128,7 +141,7 @@ def _dedup(
         except Exception as exc:
             log.warning("could not read %s", name, exc_info=True)
             notes.append(
-                f"{name} could not be read ({type(exc).__name__}), so it was not compared."
+                f"{name} could not be read{_why(exc)}, so this report was not compared with them."
             )
     embedder = get_embedder(config.dedup.embeddings, config.dedup.model)
     result.dedup = find_duplicates(report, known, embedder, threshold=config.dedup.threshold)

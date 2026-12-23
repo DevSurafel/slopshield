@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -50,7 +51,9 @@ class SandboxResult:
     argv: list[str] = field(default_factory=list)
 
 
-def _info(binary: str) -> dict[str, object] | None:
+def _info(binary: str) -> dict[str, object] | str:
+    """What the engine says about itself, or why it can't be used, with the next step."""
+    name = Path(binary).name
     try:
         done = subprocess.run(
             [binary, "info", "--format", "{{json .}}"],
@@ -59,10 +62,24 @@ def _info(binary: str) -> dict[str, object] | None:
             timeout=30,
             check=False,
         )
+    except subprocess.TimeoutExpired:
+        return f"installed at {binary}, but it does not answer. Restart it and try again"
+    except OSError as exc:
+        return f"installed at {binary}, but it can't be started ({exc})"
+    try:
         data = json.loads(done.stdout)
-    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
-        return None
-    return data if isinstance(data, dict) and done.returncode == 0 else None
+    except json.JSONDecodeError:
+        data = None
+    if done.returncode == 0 and isinstance(data, dict) and not data.get("ServerErrors"):
+        return data
+    said = done.stderr + " ".join(str(e) for e in (data or {}).get("ServerErrors") or [])
+    if "permission denied" in said.lower():
+        return "installed, but this user may not use it (permission denied on its socket)"
+    if name == "docker":
+        start = "open Docker Desktop and wait for 'Engine running'" if sys.platform in (
+            "darwin", "win32") else "start it, for example with: systemctl --user start docker"  # fmt: skip
+        return f"installed, but not running; {start}"
+    return "installed, but not running; start it, for example with: podman machine start"
 
 
 def judge_engine(binary: str, info: dict[str, object], allow_rootful: bool) -> Engine | str:
@@ -104,9 +121,12 @@ def find_engine(allow_rootful: bool = False) -> Engine:
     engines: list[Engine] = []
     for name in [chosen] if chosen else ["docker", "podman"]:
         binary = shutil.which(name)
-        info = _info(binary) if binary else None
-        if binary is None or info is None:
-            problems.append(f"{name}: not available")
+        if binary is None:
+            problems.append(f"{name}: not installed")
+            continue
+        info = _info(binary)
+        if isinstance(info, str):
+            problems.append(f"{name}: {info}")
             continue
         verdict = judge_engine(binary, info, allow_rootful)
         if isinstance(verdict, Engine):

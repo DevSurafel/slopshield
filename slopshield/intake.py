@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from .models import Claim, ClaimKind, LineRef, ParsedReport, Poc, PocKind
+from .models import Claim, ClaimKind, LineRef, ParsedReport, Poc, PocKind, TraceFrame
 from .symbols import EXTENSIONS, called_functions, has_main
 from .vulnclass import classify
 
@@ -37,6 +37,10 @@ NAMED = re.compile(
     r"\b(?:function|method|routine|macro)\s+(?:called\s+|named\s+)?[`'\"]?([A-Za-z_]\w{2,})[`'\"]?"
     r"|\b([A-Za-z]+_\w+)\s+(?:function|method|routine|macro)\b"
 )
+# A bare word after "function" is a name only if it is written like one: "the function would" is not.
+_CODE_NAME = re.compile(r"_|\d|[a-z][A-Z]")
+_STANDARD_TYPES = re.compile(r"(u?int(ptr|max|\d+(_least\d+|_fast\d+)?)?|s?size|time|off|ptrdiff|wchar|"
+                             r"pid|mode|socklen|sa_family)_t")  # fmt: skip
 INLINE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 CONSTANT = re.compile(r"(?<![\w.-])([A-Z][A-Z0-9]*_[A-Z0-9_]+)(?!\w)")
 FLAG = re.compile(r"(?<![\w-])(--[a-z][a-z0-9]*(?:-[a-z0-9.]+)*)")
@@ -487,6 +491,11 @@ def _sections(prose: str) -> dict[str, str]:
     return result
 
 
+def described_text(text: str) -> str:
+    """The report's prose without its advice on how to fix the bug."""
+    return _without_advice(split_blocks(text.replace("\r\n", "\n"))[0])
+
+
 def _without_advice(prose: str) -> str:
     kept: list[str] = []
     skipping = False
@@ -502,27 +511,52 @@ def _without_advice(prose: str) -> str:
     return "\n".join(kept)
 
 
+_VERSION_LINE = re.compile(
+    r"(?i)^\W*(?:(?:affected|vulnerable|tested|\w+)\W+){0,2}versions?(?:\s+affected)?\W*[:=|]"
+)
+_VERSION_HEADING = re.compile(r"(?i)^\W*(?:affected|vulnerable|tested)\W+versions?\W*$")
+_OTHER_SOFTWARE = re.compile(
+    r"cvss|http/?|tls|ssl|ubuntu|debian|fedora|macos|windows|kernel|linux|gcc|clang|python|glibc|"
+    r"openssl|node|java|score|cmake|docker|alpine|android|ios|zlib|sqlite|perl|ruby|php|xcode"
+)
+
+
 def _versions(prose: str, project: str | None) -> list[str]:
+    """Versions of the project. The word before a number decides whose version it is."""
     found: list[str] = []
     accept = {
         "version", "versions", "v", "release", "releases", "tag", "to", "through", "and", "including",
         "before", "after", "since", "until", "up", "from", "in", "<=", "<", ">=", ">", "=", "==", "-",
         "–", "affected", "affects", "on", "tested", "latest", "master", "or", "than",
     }  # fmt: skip
+    names: set[str] = set()
     if project:
-        accept |= {project.lower(), f"lib{project.lower()}"}
-    for match in VERSION_RE.finditer(_strip_urls(prose)):
-        before = _strip_urls(prose)[: match.start()].rstrip("`'\"*( :,").split("\n")[-1]
+        # A repository is often called after its product with something added: cfgline-test.
+        stem = re.split(r"[-_.]", project.lower())[0]
+        names = {project.lower(), *([stem] if len(stem) > 2 else [])}
+        accept |= names | {f"lib{n}" for n in names}
+    clean = _strip_urls(prose)
+    for match in VERSION_RE.finditer(clean):
+        start = clean.rfind("\n", 0, match.start()) + 1
+        before = clean[start : match.start()].rstrip("`'\"*( :,")
         tail = before.split()
         previous = tail[-1].strip("`'\"*():,").lower() if tail else ""
-        near = " ".join(tail[-4:]).lower()
-        if re.search(
-            r"cvss|http/?|tls|ssl|ubuntu|debian|fedora|macos|windows|kernel|linux|gcc|clang|python|"
-            r"glibc|openssl|node|java|score|cmake|docker|alpine",
-            near,
-        ) and not (project and previous == project.lower()):
+        # A line break may separate "TLS" from "1.3".
+        wrapped = clean[max(0, match.start() - 60) : match.start()].split()
+        near = " ".join(tail[-4:] or wrapped[-1:]).lower()
+        if _OTHER_SOFTWARE.search(near) and previous not in names:
             continue
-        if previous in accept or (match.group(0).startswith("v")) or (not tail and "." in match[1]):
+        # "Affected versions: cfgline 4.7.1" names a version whatever the repository is called.
+        above = clean[:start].rstrip().rsplit("\n", 1)[-1]
+        labelled = (_VERSION_LINE.match(before + ":") or _VERSION_HEADING.match(above)) and len(
+            re.sub(r"(?i)^.*?versions?\W*", "", before).split()
+        ) <= 2
+        if (
+            previous in accept
+            or match.group(0).startswith("v")
+            or labelled
+            or (not tail and "." in match[1])
+        ):
             found.append(match.group(1))
     return _unique(found)
 
@@ -630,13 +664,17 @@ def _extract_references(
 
     functions: list[str] = []
     functions += CODE_CALL.findall(clean) + BARE_CALL.findall(clean)
-    functions += [a or b for a, b in NAMED.findall(clean)]
+    for match in NAMED.finditer(clean):
+        name = match.group(1) or match.group(2)
+        quoted = clean[match.end() - 1 : match.end()] in ("`", "'", '"')
+        if quoted or match.group(2) or _CODE_NAME.search(name):
+            functions.append(name)
     options: list[str] = []
     for inline in INLINE.findall(clean):
         token = inline.strip()
         if (
             re.fullmatch(r"[A-Za-z_]\w*(?:(?:::|->)\w+)*", token)
-            and ("_" in token.strip("_") or re.search(r"[a-z][A-Z]", token) or "::" in token)
+            and ("_" in token.strip("_") or re.search(r"[a-z][A-Z]\w", token) or "::" in token)
             and not CONSTANT.fullmatch(token)
         ):
             functions.append(token)
@@ -650,6 +688,7 @@ def _extract_references(
             for name, path, number in FRAME_RE.findall(block.content):
                 if re.search(r"sanitizer|compiler-rt|/usr/|sysdeps|libc|csu/", path):
                     continue
+                report.trace.append(TraceFrame(function=name, file=path, line=int(number)))
                 if _POC_FILE.search(path) or name == "main":
                     continue
                 functions.append(name)
@@ -701,7 +740,7 @@ def _extract_references(
             report.lines.append(ref_)
     report.functions = [
         f for f in _unique(functions)
-        if f.lower() not in _NOT_SYMBOLS and len(f) > 2 and f != "main"
+        if f.lower() not in _NOT_SYMBOLS and not _STANDARD_TYPES.fullmatch(f) and len(f) > 2 and f != "main"
         and not re.search(rf"(?:^|\.)(?:{SOURCE_EXT})$", f)
     ]  # fmt: skip
     report.options = _unique(options)
@@ -757,8 +796,10 @@ def build_claims(report: ParsedReport, prose: str) -> list[Claim]:
         add(ClaimKind.VERSION, f"Version {version} exists", version)
     for commit in report.commits[:4]:
         add(ClaimKind.COMMIT, f"Commit {commit[:12]} exists", commit)
+    traced_files = {t.file.lstrip("/") for t in report.trace}
+    traced_names = {t.function for t in report.trace}
     for path in report.files[:15]:
-        add(ClaimKind.FILE, f"File {path} exists", path)
+        add(ClaimKind.FILE, f"File {path} exists", path, from_trace=path in traced_files)
     for name in report.functions[:25]:
         short = _join_names(name)
         where = _nearest_file(clean, name, report.files)
@@ -769,14 +810,20 @@ def build_claims(report: ParsedReport, prose: str) -> list[Claim]:
             add(ClaimKind.SYMBOL, f"{name}() is used {place}", short, file=where)
         else:
             place = f" in {where}" if where else ""
-            add(ClaimKind.SYMBOL, f"{name} exists{place}", short, file=where)
+            add(ClaimKind.SYMBOL, f"{name} exists{place}", short, file=where,
+                from_trace=name in traced_names)  # fmt: skip
     code_names = [f for f in report.functions if _join_names(f) not in LIBRARY_FUNCTIONS]
     for ref in report.lines[:12]:
         span = f"{ref.line}" + (f"-{ref.line_end}" if ref.line_end else "")
         near = _function_for_line(clean, ref, code_names)
         text = f"{ref.file} line {span}" + (f" is in {near}" if near else " exists")
+        traced = next((t for t in report.trace if t.file.lstrip("/") == ref.file
+                       and t.line == ref.line), None)  # fmt: skip
+        if traced and not near:
+            near = _join_names(traced.function)
+            text = f"{ref.file} line {span} is in {near}"
         add(ClaimKind.LINE, text, span, file=ref.file, line=ref.line, line_end=ref.line_end,
-            function=near)  # fmt: skip
+            function=near, from_trace=traced is not None)  # fmt: skip
     for snippet in report.snippets[:6]:
         first = next(ln.strip() for ln in snippet.splitlines() if ln.strip())
         where = report.files[0] if len(report.files) == 1 else None

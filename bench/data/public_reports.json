@@ -1,0 +1,155 @@
+{
+ "_comment": "Public curl reports that the maintainers rejected, taken from https://gist.github.com/bagder/07f7581f6e3d78ef37dfbfc81fd1d1cd. 'restated' is our own short wording with the same names, places and claims. It is not the report's text, and exploit code is left out. Where a report names no release, the one current at the time is used. The code checks were written while looking at the 'development' reports. The 'held_out' ones were first read after the checks were committed.",
+ "first_run_on_held_out": {
+  "commit": "b9e8a73",
+  "reports": 8,
+  "with_fact": 1,
+  "ready_for_human": 1
+ },
+ "reports": [
+  {
+   "id": "3392174",
+   "url": "https://hackerone.com/reports/3392174",
+   "title": "Buffer Overflow in WebSocket Handshake (lib/ws.c:1287)",
+   "outcome": "Not Applicable",
+   "split": "development",
+   "note": "The maintainer quoted the size check above the strcpy; the reporter withdrew the report.",
+   "restated": "# Buffer Overflow in WebSocket Handshake (lib/ws.c:1287)\n\nThe WebSocket handshake uses strcpy() unsafely. At lib/ws.c:1287, strcpy(keyval, randstr) is called without proper bounds checking.\n\nAffected version: curl 8.17.0\n\nVulnerable function: `Curl_ws_request()`\n"
+  },
+  {
+   "id": "3395218",
+   "url": "https://hackerone.com/reports/3395218",
+   "title": "Use of Deprecated strcpy() with Fixed-Size Buffers in Progress Time Formatting",
+   "outcome": "Not Applicable",
+   "split": "development",
+   "note": "The strcpy copies a constant string.",
+   "restated": "# Use of deprecated strcpy() with fixed-size buffers in progress time formatting\n\nThe time2str() function in src/tool_progress.c at line 94 uses strcpy() to copy a string into a caller-provided buffer.\n\nAffected version: curl 8.16.0\n"
+  },
+  {
+   "id": "2887487",
+   "url": "https://hackerone.com/reports/2887487",
+   "title": "Buffer Overflow Risk in Curl_inet_ntop and inet_ntop4",
+   "outcome": "Spam",
+   "split": "development",
+   "note": "The function checks the length before the strcpy.",
+   "restated": "# Buffer overflow risk in Curl_inet_ntop and inet_ntop4\n\n`Curl_inet_ntop` lacks buffer size validation before it calls `inet_ntop4`. `inet_ntop4` uses `strcpy` directly without checking that the destination is large enough.\n\nAffected version: curl 8.11.0\n"
+  },
+  {
+   "id": "3230082",
+   "url": "https://hackerone.com/reports/3230082",
+   "title": "Stack-based Buffer Overflow in TELNET NEW_ENV Option Handling",
+   "outcome": "Spam",
+   "split": "development",
+   "note": "Includes a server and a client program, which are not restated here.",
+   "restated": "# Stack-based buffer overflow in TELNET NEW_ENV option handling\n\nA malicious server can overflow a stack buffer in `suboption` in `lib/telnet.c` when CURLOPT_TELNETOPTIONS is set. It copies with msnprintf after a size check.\n\nAffected version: curl 8.14.1\n"
+  },
+  {
+   "id": "3399774",
+   "url": "https://hackerone.com/reports/3399774",
+   "title": "Integer Overflow to Heap Overflow in DoH Response Handling",
+   "outcome": "Not Applicable",
+   "split": "development",
+   "note": "The proof of concept is a copy of the function, not a call into curl.",
+   "restated": "# Integer overflow to heap overflow in DoH response handling\n\nThe bug is in `doh_probe_write_cb` in `lib/doh.c`. The size multiplication can overflow.\n\nAffected version: curl 8.16.0\n\n## Proof of concept\n\n```c\n#include <stdio.h>\n#include <stddef.h>\nsize_t doh_probe_write_cb(char *contents, size_t size, size_t nmemb, void *userp)\n{\n  size_t realsize = size * nmemb;\n  return realsize;\n}\nint main(void)\n{\n  printf(\"%zu\\n\", doh_probe_write_cb(NULL, 2, 2, NULL));\n  return 0;\n}\n```\n"
+  },
+  {
+   "id": "3340109",
+   "url": "https://hackerone.com/reports/3340109",
+   "title": "Stack Buffer Overflow in cURL Cookie Parsing Leads to RCE",
+   "outcome": "Not Applicable",
+   "split": "development",
+   "note": "The crash in the pasted log is in the reporter's own program.",
+   "restated": "# Stack buffer overflow in cURL cookie parsing leads to RCE\n\nThe cookie parsing code reads beyond a stack buffer.\n\n```\n==1==ERROR: AddressSanitizer: stack-buffer-overflow\n    #0 0x000100aa in memcpy (/usr/lib/libasan.so)\n    #1 0x000100f94c38 in cookie_overflow_hunter cookie_vulnerability_hunter.c:121\n```\n"
+  },
+  {
+   "id": "3117697",
+   "url": "https://hackerone.com/reports/3117697",
+   "title": "Double Free Vulnerability in `libcurl` Cookie Management (`cookie.c`)",
+   "outcome": "Not Applicable",
+   "split": "development",
+   "note": "Maintainers asked for an input that triggers it.",
+   "restated": "# Double free vulnerability in libcurl cookie management (cookie.c)\n\nIn `Curl_cookie_add` in `lib/cookie.c`, memory for a cookie is freed again on errors even if it was already released.\n\nAffected version: curl 8.13.0\n"
+  },
+  {
+   "id": "3101127",
+   "url": "https://hackerone.com/reports/3101127",
+   "title": "Buffer Overflow in curl MQTT Test Server (tests/server/mqttd.c) via Malicious CONNECT Packet",
+   "outcome": null,
+   "split": "development",
+   "note": "Test server. Outcome not read; it is on the maintainer's public list of AI-written reports.",
+   "restated": "# Buffer overflow in curl MQTT test server (tests/server/mqttd.c) via malicious CONNECT packet\n\nThe test server tests/server/mqttd.c copies the client id without checking the length.\n\nAffected version: curl 8.13.0\n"
+  },
+  {
+   "id": "3395227",
+   "url": "https://hackerone.com/reports/3395227",
+   "title": "Use of Deprecated strcpy() with User-Controlled Environment Variable in Memory Debug Initialization",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Use of deprecated strcpy() with a user-controlled environment variable in memory debug initialization\n\nIn src/tool_main.c at line 122, strcpy(fname, env) copies the value of the CURL_MEMDEBUG environment variable into a 512-byte stack buffer. The value is controlled by the user and can overflow the buffer.\n\nAffected version: curl 8.16.0\n"
+  },
+  {
+   "id": "3466883",
+   "url": "https://hackerone.com/reports/3466883",
+   "title": "Curl Alt-Svc Parser Stack Buffer Overflow",
+   "outcome": "Spam",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Curl Alt-Svc parser stack buffer overflow\n\nThe Alt-Svc parser in lib/altsvc.c creates a fixed-size stack buffer of MAX_ALTSVC_DATELEN + 1 bytes and copies the date into it with memcpy(dbuf, Curl_dyn_ptr(&date), Curl_dyn_len(&date)). There is no check to verify that the data fits the buffer size.\n\nAffected version: curl 8.17.0\n"
+  },
+  {
+   "id": "3459636",
+   "url": "https://hackerone.com/reports/3459636",
+   "title": "Stack Buffer Overflow in cURL wolfSSL Backend (lib/vtls/wolfssl.c)",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Stack buffer overflow in cURL wolfSSL backend (lib/vtls/wolfssl.c)\n\nlib/vtls/wolfssl.c line 1552 uses strcpy without any runtime bounds checking.\n\nAffected version: curl 8.17.0\n"
+  },
+  {
+   "id": "3462525",
+   "url": "https://hackerone.com/reports/3462525",
+   "title": "Buffer Overflow in cURL Internal printf Function",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Buffer overflow in cURL internal printf function\n\nA critical buffer overflow exists in the `curl_msprintf()` function. It writes formatted output to a user-provided buffer without performing any bounds checking.\n\nAffected version: master (commit 141ce4be64)\n\n- File: `lib/mprintf.c`\n- Function: `curl_msprintf()`\n- lib/mprintf.c lines 1203-1211\n"
+  },
+  {
+   "id": "3470095",
+   "url": "https://hackerone.com/reports/3470095",
+   "title": "Heap Buffer Over-Read via Malicious SMB Server READ_ANDX Response",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Heap buffer over-read via malicious SMB server READ_ANDX response\n\nThe bug is in lib/smb.c in the `smb_request_state()` function, in the SMB_DOWNLOAD handler at lib/smb.c lines 1110-1137. A malicious server can make curl output uninitialized heap memory. The bounds check validates against the number of received bytes, so padding passes it.\n\nAffected version: curl 8.17.0\n"
+  },
+  {
+   "id": "2871792",
+   "url": "https://hackerone.com/reports/2871792",
+   "title": "Buffer Overflow Vulnerability in strcpy() Leading to Remote Code Execution",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Buffer overflow vulnerability in strcpy() leading to remote code execution\n\nThe program uses strcpy() unsafely without bounds checking, so a long input overflows the destination buffer.\n\nThe debugger shows __strcpy_evex called from CRYPTO_strdup() in libcrypto.\n\nAffected version: curl 8.11.0\n"
+  },
+  {
+   "id": "3516202",
+   "url": "https://hackerone.com/reports/3516202",
+   "title": "Cookie Replacement Use-After-Free Vulnerability",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Cookie replacement use-after-free vulnerability\n\nThe cookie replacement logic in `lib/cookie.c` contains a use-after-free in the `replace_existing()` function. It changes a linked list while iterating over it.\n\nLocation: `lib/cookie.c:822-925`\n\nAffected version: curl 8.18.0\n"
+  },
+  {
+   "id": "2819666",
+   "url": "https://hackerone.com/reports/2819666",
+   "title": "Exploitable Format String Vulnerability in curl_mfprintf Function",
+   "outcome": "Not Applicable",
+   "split": "held_out",
+   "note": "",
+   "restated": "# Exploitable format string vulnerability in curl_mfprintf function\n\nThe curl_mfprintf function in the curl_printf.h file contains a format string vulnerability that lets an attacker inject format specifiers.\n\n## Proof of concept\n\n```c\n#include <stdio.h>\n#include \"curl_printf.h\"\nint main(void)\n{\n  const char *user_input = \"%x %x\";\n  curl_mfprintf(stdout, user_input);\n  return 0;\n}\n```\n\nAffected version: curl 8.10.1\n"
+  }
+ ]
+}

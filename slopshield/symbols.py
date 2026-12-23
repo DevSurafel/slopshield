@@ -138,9 +138,14 @@ def _name(node: Node) -> str | None:
 
 
 @cache
+def parse_tree(language: str, source: bytes) -> Node:
+    return _parser(language).parse(source).root_node
+
+
+@cache
 def definitions(language: str, source: bytes) -> tuple[Definition, ...]:
     """All named definitions in a source file."""
-    root = _parser(language).parse(source).root_node
+    root = parse_tree(language, source)
     found: list[Definition] = []
     stack = [root]
     while stack:
