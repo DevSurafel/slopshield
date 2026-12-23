@@ -1,0 +1,36 @@
+name: Wrong triage result
+description: SlopShield verified a false claim, missed a real one, or got a verdict wrong
+labels: [accuracy]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports are the most useful thing you can send — they are how the heuristics improve.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of mistake
+      options:
+        - Verified a claim that is actually false
+        - Marked a true claim not found / mismatch
+        - Reproduction wrong (false reproduced, or missed a real bug)
+        - Bisect pointed at the wrong commit
+        - Duplicate detection wrong
+        - Severity or priority clearly off
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the right answer was, and how you know
+    validations:
+      required: true
+  - type: textarea
+    id: card
+    attributes:
+      label: The card or JSON SlopShield produced
+      render: markdown
+  - type: input
+    id: repo
+    attributes:
+      label: Repository / commit, if it can be shared

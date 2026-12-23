@@ -1,0 +1,43 @@
+name: Bug report
+description: SlopShield did something wrong or crashed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security issue in SlopShield itself, use the Security tab
+        instead (see SECURITY.md) — not this form.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What SlopShield did, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: >
+        The report, PoC or pull request that went wrong, and the command or event. Redact anything
+        sensitive — never paste an embargoed advisory here.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: SlopShield version
+      description: Output of `slopshield --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: How were you running it
+      options: [CLI, GitHub App, GitHub Action, library]
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python version, and container engine (`slopshield sandbox check`).
