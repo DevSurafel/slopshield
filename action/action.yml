@@ -1,0 +1,59 @@
+name: SlopShield
+description: Checks the claims of a security report or pull request before a person reads it.
+author: Surafel Diriba
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  github-token:
+    description: Token for reading the repository. Needs write access only if posting is configured.
+    default: ${{ github.token }}
+  ghsa-id:
+    description: Triage this repository advisory (private repositories only).
+    default: ""
+  security-label:
+    description: Issues with this label are triaged.
+    default: security
+  allow-public-output:
+    description: On a public repository, accept that everyone can read the summary and artifact.
+    default: "false"
+
+outputs:
+  state:
+    description: Queue state of the report or pull request.
+    value: ${{ steps.triage.outputs.state }}
+  priority:
+    description: Priority from 0 to 100.
+    value: ${{ steps.triage.outputs.priority }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        python -m venv "$RUNNER_TEMP/slopshield"
+        "$RUNNER_TEMP/slopshield/bin/pip" install --quiet "$GITHUB_ACTION_PATH/.."
+        "$RUNNER_TEMP/slopshield/bin/slopshield" sandbox build --allow-rootful
+    - id: triage
+      shell: bash
+      run: '"$RUNNER_TEMP/slopshield/bin/slopshield" action'
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        SLOPSHIELD_GHSA_ID: ${{ inputs.ghsa-id }}
+        SLOPSHIELD_SECURITY_LABEL: ${{ inputs.security-label }}
+        SLOPSHIELD_ALLOW_PUBLIC_OUTPUT: ${{ inputs.allow-public-output }}
+        SLOPSHIELD_OUTPUT: ${{ runner.temp }}/slopshield-card.md
+        SLOPSHIELD_HOME: ${{ runner.temp }}/slopshield-home
+        # Hosted runners are single-use virtual machines, which is the outer boundary here.
+        SLOPSHIELD_ALLOW_ROOTFUL: "1"
+    - if: steps.triage.outputs.state != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: slopshield-card
+        path: |
+          ${{ runner.temp }}/slopshield-card.md
+          ${{ runner.temp }}/slopshield-card.json

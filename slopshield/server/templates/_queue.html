@@ -1,0 +1,26 @@
+{% if not clusters %}
+<p class="empty">
+  {% if not repos %}
+  No reports yet for a repository you maintain. New reports show up here after the app is installed on a
+  repository and a report comes in.
+  {% else %}
+  Nothing here right now.
+  {% endif %}
+</p>
+{% endif %}
+{% for rows in clusters %}
+<section class="cluster{% if rows|length > 1 %} grouped{% endif %}">
+  {% if rows|length > 1 %}<p class="muted">{{ rows|length }} reports that look like the same bug</p>{% endif %}
+  {% for row in rows %}
+  <a class="row" href="/reports/{{ row.id }}">
+    <span class="priority">{{ row.priority }}</span>
+    <span class="what">
+      <strong>{{ row.title }}</strong>
+      <span class="muted">{{ row.result.verdict.headline|replace("`", "") }}</span>
+      <span class="muted meta">{{ row.repo }} · {{ row.kind|replace("_", " ") }}{% if row.source_id %} {{ row.source_id }}{% endif %} · {{ row.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</span>
+    </span>
+    <span class="state {{ row.state }}">{{ row.resolution or state_label[row.state] }}</span>
+  </a>
+  {% endfor %}
+</section>
+{% endfor %}

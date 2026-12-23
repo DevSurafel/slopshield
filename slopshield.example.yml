@@ -1,0 +1,64 @@
+# SlopShield configuration. Copy to slopshield.yml in your repository's default branch.
+# Everything sensitive is off by default; this file shows the options with brief notes.
+version: 1
+
+project:
+  name: yourproject            # defaults to the repository name
+  package:                     # only needed if you turn on the OSV.dev duplicate source
+    ecosystem: PyPI            # PyPI, npm, crates.io, Go, Maven, …  (case-sensitive)
+    name: yourproject
+
+build:
+  # image: ghcr.io/you/yourproject-ci:latest   # your own toolchain image; the sandbox has no network
+  command: ./configure && make -j2             # how to build the project
+  instrumented: ./configure CFLAGS="-g -O1 -fsanitize=address,undefined" && make -j2
+  test: make check                             # used for pull-request test runs
+  # env: { FOO: bar }
+
+poc:
+  # Shell templates for languages or setups auto-detection gets wrong. {poc} is the PoC file path.
+  # c: "cc -g -fsanitize=address -Iinclude {poc} libyourproject.a -o /work/poc/poc && /work/poc/poc"
+  # expect: "SECRET LEAKED"   # a regex that marks wrong behaviour for a bug that does not crash
+
+stages:
+  dedup: true
+  reproduce: true
+  bisect: true
+  severity: true
+  drafts: false               # reply / regression test / patch / advisory drafts
+
+policies:
+  require_summary_paragraph: false   # inspired by curl's request; only ever reported as a fact
+  summary_max_words: 120
+  require: [poc, version, location]  # what a complete report should include
+
+llm:
+  provider: none              # none | local | openai | anthropic
+  # model: llama3.1:8b
+  # base_url: http://localhost:11434/v1   # a local OpenAI-compatible endpoint (Ollama, vLLM)
+  allow_cloud: false          # must be true before any report text goes to a cloud model
+
+posting:
+  advisory_comment: false     # the reporter can read advisory comments, so this is off by default
+  issue_comment: false
+  pr_comment: false
+
+sandbox:
+  memory: 2g
+  cpus: 2.0
+  build_timeout: 900
+  run_timeout: 60
+  allow_rootful: false        # true accepts a root Docker daemon without gVisor (weaker isolation)
+
+dedup:
+  threshold: 0.72
+  embeddings: auto            # auto | hashing | sentence-transformers
+  osv: false                  # query api.osv.dev (sends only the package name)
+
+# weights:                    # the priority signals; shown in every card
+#   claims: 25
+#   reproduction: 30
+#   severity: 15
+#   novelty: 15
+#   completeness: 10
+#   reporter: 5
