@@ -94,7 +94,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -e ".[embeddings,dev]"
+      - run: pip install -e ".[embeddings,server,dev]"
       - run: pytest -m live -v
         env:
           SLOPSHIELD_LIVE: "1"
