@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block main %}
+<div class="bar">
+  <a href="/">Back to the queue</a>
+  {% if source_url %}<a href="{{ source_url }}" rel="noreferrer noopener">Open on GitHub</a>{% endif %}
+  {% if has_log %}<a href="/reports/{{ row.id }}/log">Full logs</a>{% endif %}
+  <form method="post" action="/reports/{{ row.id }}/resolution">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if row.resolution %}
+    <span class="muted">Marked {{ row.resolution }}</span>
+    <button name="resolution" value="reopen">Reopen</button>
+    {% else %}
+    {% for item in resolutions %}
+    <button name="resolution" value="{{ item }}">Mark {{ item }}</button>
+    {% endfor %}
+    {% endif %}
+  </form>
+</div>
+<article class="card">{{ card }}</article>
+{% endblock %}

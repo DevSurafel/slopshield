@@ -1,0 +1,20 @@
+# Read docs/DEPLOY.md first, especially the part about the container engine socket.
+services:
+  slopshield:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - data:/data
+      - ./private-key.pem:/run/secrets/slopshield-key.pem:ro
+      # The socket of a ROOTLESS Docker daemon. Whoever controls this socket controls that daemon.
+      - ${SLOPSHIELD_DOCKER_SOCKET:?set it to your rootless socket}:/var/run/docker.sock
+    # The id of the user that owns the rootless socket.
+    user: "${SLOPSHIELD_UID:?set it to the output of id -u}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+volumes:
+  data:
