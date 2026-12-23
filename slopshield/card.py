@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from .models import Claim, ClaimKind, ClaimStatus, ReproOutcome, TriageResult
+from .verdict import open_facts
 
 STATUS_LABEL = {
     ClaimStatus.VERIFIED: "✅ verified",
@@ -117,6 +118,17 @@ def _claims(result: TriageResult) -> list[str]:
     return out
 
 
+def _facts(result: TriageResult) -> list[str]:
+    facts = open_facts(result)
+    if not facts:
+        return []
+    out = ["### What the code shows", "The names are only part of it. Around the named code:"]
+    out += [f"- {_headline(f.text[0].upper() + f.text[1:])} ({code(f.location)})" for f in facts]
+    out.append("")
+    out.append("These are facts to ask about, not proof that the report is wrong.")
+    return out
+
+
 def _reproduction(result: TriageResult) -> list[str]:
     repro = result.repro
     if repro is None:
@@ -160,6 +172,7 @@ def render_card(result: TriageResult) -> str:
     if result.notes:
         out += [""] + [f"- {esc(n)}" for n in result.notes]
     out += ["", *_claims(result)]
+    out += ["", *_facts(result)]
     out += ["", *_reproduction(result)]
 
     if result.dedup is not None:
@@ -212,7 +225,7 @@ def render_card(result: TriageResult) -> str:
         ]
 
     if verdict and verdict.missing:
-        out += ["", "### Missing information"] + [f"- {esc(m)}" for m in verdict.missing]
+        out += ["", "### What to ask the reporter"] + [f"- {esc(m)}" for m in verdict.missing]
 
     if result.drafts:
         parts = [

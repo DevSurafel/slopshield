@@ -111,6 +111,7 @@ class DedupConfig(_Strict):
 
 class WeightsConfig(_Strict):
     claims: float = Field(25, ge=0)
+    code: float = Field(20, ge=0)
     reproduction: float = Field(30, ge=0)
     severity: float = Field(15, ge=0)
     novelty: float = Field(15, ge=0)

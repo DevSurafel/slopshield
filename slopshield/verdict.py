@@ -5,12 +5,31 @@ from __future__ import annotations
 from .config import Config
 from .models import (
     ClaimStatus,
+    CodeFact,
+    FactKind,
     QueueState,
     ReproOutcome,
     Signal,
     TriageResult,
     Verdict,
 )
+
+
+_FACT_VALUE = {
+    FactKind.SIZE_CHECK: 0.25,
+    FactKind.FIXED_COPY: 0.1,
+    FactKind.POC_COPY: 0.1,
+    FactKind.POC_UNRELATED: 0.1,
+    FactKind.FOREIGN_TRACE: 0.1,
+    FactKind.TEST_CODE: 0.25,
+}
+
+
+def open_facts(result: TriageResult) -> list[CodeFact]:
+    """Facts that still speak against the report. A reproduced crash settles all of them."""
+    if result.repro and result.repro.outcome is ReproOutcome.REPRODUCED:
+        return []
+    return result.verification.facts if result.verification else []
 
 
 def decide(
@@ -32,6 +51,10 @@ def decide(
     # Severity and novelty of a claim mean little if its facts don't hold, so both are scaled by the
     # evidence for the report.
     evidence = 1.0 if outcome is ReproOutcome.REPRODUCED else 0.5 if ratio is None else ratio
+    facts = open_facts(result)
+    doubt = min((0.0 if f.contradicts else _FACT_VALUE[f.kind] for f in facts), default=None)
+    if doubt is not None:
+        evidence = min(evidence, max(doubt, 0.1))
     scaled = "" if evidence == 1.0 else f", scaled by {evidence:.2f} for the evidence"
 
     signals = [
@@ -46,13 +69,24 @@ def decide(
             ),
         ),
         Signal(
+            name="code around it",
+            weight=weights.code,
+            value=doubt,
+            explanation="; ".join(f.kind.value.replace("_", " ") for f in facts)
+            or "nothing found that speaks against the report",
+        ),
+        Signal(
             name="reproduction",
             weight=weights.reproduction,
             value={
                 ReproOutcome.REPRODUCED: 1.0,
                 ReproOutcome.NOT_REPRODUCED: 0.0,
-            }.get(outcome),
-            explanation=outcome.value.replace("_", " "),
+                # Real names alone show nothing. Without a proof a report can't reach the top.
+                ReproOutcome.NO_POC: 0.25 * evidence,
+            }.get(outcome if report.pocs or result.kind != "report" else ReproOutcome.NO_POC),
+            explanation=outcome.value.replace("_", " ")
+            if report.pocs or result.kind != "report"
+            else "no proof of concept",
         ),
         Signal(
             name="severity draft",
@@ -143,7 +177,7 @@ def _missing(result: TriageResult, config: Config, present: dict[str, bool]) -> 
         )
     if result.report.pocs and all(not p.complete for p in result.report.pocs):
         missing.append("A complete, runnable proof of concept; the report has only a fragment.")
-    return missing
+    return missing + [f.question for f in open_facts(result)]
 
 
 def _state(
@@ -203,6 +237,10 @@ def headline(result: TriageResult, threshold: float) -> str:
             else f"{verification.count(ClaimStatus.MISMATCH)} of {verification.checked} checkable "
             "claims differ from the code"
         )
+    facts = open_facts(result)
+    if facts:
+        clean = parts and "match the code" in parts[-1]
+        parts.append(f"but {facts[0].text}" if clean else facts[0].text)
     if not report.pocs and result.kind == "report":
         parts.append("no proof of concept")
     if result.dedup and result.dedup.candidates:

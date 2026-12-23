@@ -37,6 +37,8 @@ class Claim(BaseModel):
     line_end: int | None = None
     status: ClaimStatus = ClaimStatus.UNVERIFIABLE
     evidence: str = ""
+    from_trace: bool = False
+    """Taken from a pasted stack trace, which also lists files of the reporter's test program."""
 
 
 class PocKind(StrEnum):
@@ -64,6 +66,12 @@ class LineRef(BaseModel):
     line_end: int | None = None
 
 
+class TraceFrame(BaseModel):
+    function: str
+    file: str
+    line: int
+
+
 class ParsedReport(BaseModel):
     title: str
     text: str
@@ -84,11 +92,32 @@ class ParsedReport(BaseModel):
     options: list[str] = Field(default_factory=list)
     snippets: list[str] = Field(default_factory=list)
     pocs: list[Poc] = Field(default_factory=list)
+    trace: list[TraceFrame] = Field(default_factory=list)
     environment: list[str] = Field(default_factory=list)
     impact: str | None = None
     has_summary_paragraph: bool = False
     claims: list[Claim] = Field(default_factory=list)
     extraction: str = "heuristic"
+
+
+class FactKind(StrEnum):
+    SIZE_CHECK = "size_check"
+    FIXED_COPY = "fixed_copy"
+    POC_COPY = "poc_copy"
+    POC_UNRELATED = "poc_unrelated"
+    FOREIGN_TRACE = "foreign_trace"
+    TEST_CODE = "test_code"
+
+
+class CodeFact(BaseModel):
+    """Something in the code or the proof of concept that speaks against the report."""
+
+    kind: FactKind
+    text: str
+    location: str
+    question: str
+    contradicts: bool = False
+    """The report says the opposite, for example that there is no size check."""
 
 
 class VerificationResult(BaseModel):
@@ -97,6 +126,7 @@ class VerificationResult(BaseModel):
     ref_reason: str
     fallback_ref: str | None = None
     claims: list[Claim] = Field(default_factory=list)
+    facts: list[CodeFact] = Field(default_factory=list)
 
     def count(self, status: ClaimStatus) -> int:
         return sum(c.status is status for c in self.claims)
