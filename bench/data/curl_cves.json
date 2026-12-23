@@ -1,0 +1,1136 @@
+[
+ {
+  "id": "CVE-2023-23914",
+  "title": "HSTS ignored on multiple requests",
+  "introduced": "7385610d0c7",
+  "first_affected": "7.77.0",
+  "cwe": "CWE-319",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2023-23914.html"
+ },
+ {
+  "id": "CVE-2023-23915",
+  "title": "HSTS amnesia with --parallel",
+  "introduced": "7385610d0c7",
+  "first_affected": "7.77.0",
+  "cwe": "CWE-319",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2023-23915.html"
+ },
+ {
+  "id": "CVE-2023-23916",
+  "title": "HTTP multi-header compression denial of service",
+  "introduced": "dbcced8e32b50c06",
+  "first_affected": "7.57.0",
+  "cwe": "CWE-770",
+  "area": "compression",
+  "url": "https://curl.se/docs/CVE-2023-23916.html"
+ },
+ {
+  "id": "CVE-2023-27533",
+  "title": "TELNET option IAC injection",
+  "introduced": "a1d6ad26100bc493c7",
+  "first_affected": "7.88.1",
+  "cwe": "CWE-75",
+  "area": "TELNET",
+  "url": "https://curl.se/docs/CVE-2023-27533.html"
+ },
+ {
+  "id": "CVE-2023-27534",
+  "title": "SFTP path ~ resolving discrepancy",
+  "introduced": "ba6f20a244",
+  "first_affected": "7.18.0",
+  "cwe": "CWE-22",
+  "area": "SFTP",
+  "url": "https://curl.se/docs/CVE-2023-27534.html"
+ },
+ {
+  "id": "CVE-2023-27535",
+  "title": "FTP too eager connection reuse",
+  "introduced": "177dbc7be07125582",
+  "first_affected": "7.13.0",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2023-27535.html"
+ },
+ {
+  "id": "CVE-2023-27536",
+  "title": "GSS delegation too eager connection reuse",
+  "introduced": "ebf42c4be76df4",
+  "first_affected": "7.22.0",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2023-27536.html"
+ },
+ {
+  "id": "CVE-2023-27537",
+  "title": "HSTS double free",
+  "introduced": "076a2f629119222a",
+  "first_affected": "7.88.0",
+  "cwe": "CWE-415",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2023-27537.html"
+ },
+ {
+  "id": "CVE-2023-27538",
+  "title": "SSH connection too eager reuse still",
+  "introduced": "2147284cad",
+  "first_affected": "7.16.1",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2023-27538.html"
+ },
+ {
+  "id": "CVE-2023-28319",
+  "title": "UAF in SSH sha256 fingerprint check",
+  "introduced": "3467e89bb97e6c87c7",
+  "first_affected": "7.81.0",
+  "cwe": "CWE-416",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2023-28319.html"
+ },
+ {
+  "id": "CVE-2023-28320",
+  "title": "siglongjmp race condition",
+  "introduced": "3c49b405de4fbf1f",
+  "first_affected": "7.9.8",
+  "cwe": "CWE-662",
+  "area": "DNS",
+  "url": "https://curl.se/docs/CVE-2023-28320.html"
+ },
+ {
+  "id": "CVE-2023-28321",
+  "title": "IDN wildcard match",
+  "introduced": "9631fa740708b1890197fad",
+  "first_affected": "7.12.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2023-28321.html"
+ },
+ {
+  "id": "CVE-2023-28322",
+  "title": "more POST-after-PUT confusion",
+  "introduced": "546572da0457f3",
+  "first_affected": "8.0.1",
+  "cwe": "CWE-440",
+  "area": "HTTP",
+  "url": "https://curl.se/docs/CVE-2023-28322.html"
+ },
+ {
+  "id": "CVE-2023-32001",
+  "title": "fopen race condition",
+  "introduced": "20f9dd6bae50b722",
+  "first_affected": "7.84.0",
+  "cwe": "CWE-367",
+  "area": null,
+  "url": "https://curl.se/docs/CVE-2023-32001.html"
+ },
+ {
+  "id": "CVE-2023-38039",
+  "title": "HTTP headers eat all memory",
+  "introduced": "4d94fac9f0d1dd",
+  "first_affected": "7.84.0",
+  "cwe": "CWE-770",
+  "area": "HTTP",
+  "url": "https://curl.se/docs/CVE-2023-38039.html"
+ },
+ {
+  "id": "CVE-2023-38545",
+  "title": "SOCKS5 heap buffer overflow",
+  "introduced": "4a4b63daaa",
+  "first_affected": "7.69.0",
+  "cwe": "CWE-122",
+  "area": "SOCKS5",
+  "url": "https://curl.se/docs/CVE-2023-38545.html"
+ },
+ {
+  "id": "CVE-2023-38546",
+  "title": "cookie injection with none file",
+  "introduced": "74d5a6fb3b9a96d9f",
+  "first_affected": "7.9.1",
+  "cwe": "CWE-73",
+  "area": "cookies",
+  "url": "https://curl.se/docs/CVE-2023-38546.html"
+ },
+ {
+  "id": "CVE-2023-46218",
+  "title": "cookie mixed case PSL bypass",
+  "introduced": "e77b5b7453c1e8c",
+  "first_affected": "7.46.0",
+  "cwe": "CWE-201",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2023-46218.html"
+ },
+ {
+  "id": "CVE-2023-46219",
+  "title": "HSTS long filename clears contents",
+  "introduced": "20f9dd6bae50b722",
+  "first_affected": "7.84.0",
+  "cwe": "CWE-311",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2023-46219.html"
+ },
+ {
+  "id": "CVE-2024-0853",
+  "title": "OCSP verification bypass with TLS session reuse",
+  "introduced": "395365ad2d9a6c3f1a35d",
+  "first_affected": "8.5.0",
+  "cwe": "CWE-299",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2024-0853.html"
+ },
+ {
+  "id": "CVE-2024-11053",
+  "title": "netrc and redirect credential leak",
+  "introduced": "46620b97431e19c53ce82e5",
+  "first_affected": "7.76.0",
+  "cwe": "CWE-200",
+  "area": "netrc",
+  "url": "https://curl.se/docs/CVE-2024-11053.html"
+ },
+ {
+  "id": "CVE-2024-2004",
+  "title": "Usage of disabled protocol",
+  "introduced": "e6f8445edef8e7996d1",
+  "first_affected": "7.85.0",
+  "cwe": "CWE-115",
+  "area": "control",
+  "url": "https://curl.se/docs/CVE-2024-2004.html"
+ },
+ {
+  "id": "CVE-2024-2379",
+  "title": "QUIC certificate check bypass with wolfSSL",
+  "introduced": "5d044ad9480a9f556f4b6a2",
+  "first_affected": "8.6.0",
+  "cwe": "CWE-295",
+  "area": "QUIC",
+  "url": "https://curl.se/docs/CVE-2024-2379.html"
+ },
+ {
+  "id": "CVE-2024-2398",
+  "title": "HTTP/2 push headers memory-leak",
+  "introduced": "ea7134ac874a66107e54ff9",
+  "first_affected": "7.44.0",
+  "cwe": "CWE-772",
+  "area": "HTTP/2",
+  "url": "https://curl.se/docs/CVE-2024-2398.html"
+ },
+ {
+  "id": "CVE-2024-2466",
+  "title": "TLS certificate check bypass with mbedTLS",
+  "introduced": "fa714830e92cba7b16b9d3f",
+  "first_affected": "8.5.0",
+  "cwe": "CWE-297",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2024-2466.html"
+ },
+ {
+  "id": "CVE-2024-6197",
+  "title": "freeing stack buffer in utf8asn1str",
+  "introduced": "623c3a8fa0bdb2751f1",
+  "first_affected": "8.6.0",
+  "cwe": "CWE-590",
+  "area": "ASN1",
+  "url": "https://curl.se/docs/CVE-2024-6197.html"
+ },
+ {
+  "id": "CVE-2024-7264",
+  "title": "ASN.1 date parser overread",
+  "introduced": "3a24cb7bc45",
+  "first_affected": "7.32.0",
+  "cwe": "CWE-125",
+  "area": "ASN1",
+  "url": "https://curl.se/docs/CVE-2024-7264.html"
+ },
+ {
+  "id": "CVE-2024-8096",
+  "title": "OCSP stapling bypass with GnuTLS",
+  "introduced": "f13669a375f",
+  "first_affected": "7.41.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2024-8096.html"
+ },
+ {
+  "id": "CVE-2024-9681",
+  "title": "HSTS subdomain overwrites parent cache entry",
+  "introduced": "7385610d0c74c6a25",
+  "first_affected": "7.74.0",
+  "cwe": "CWE-1025",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2024-9681.html"
+ },
+ {
+  "id": "CVE-2025-0167",
+  "title": "netrc and default credential leak",
+  "introduced": "46620b97431e19c53ce82e5",
+  "first_affected": "7.76.0",
+  "cwe": "CWE-200",
+  "area": "netrc",
+  "url": "https://curl.se/docs/CVE-2025-0167.html"
+ },
+ {
+  "id": "CVE-2025-0725",
+  "title": "gzip integer overflow",
+  "introduced": "019c4088cfcca0d2b7c5cc4f",
+  "first_affected": "7.10.5",
+  "cwe": "CWE-680",
+  "area": "gzip",
+  "url": "https://curl.se/docs/CVE-2025-0725.html"
+ },
+ {
+  "id": "CVE-2025-10148",
+  "title": "predictable WebSocket mask",
+  "introduced": "d78e129d50b2d1",
+  "first_affected": "8.11.0",
+  "cwe": "CWE-340",
+  "area": "WebSocket",
+  "url": "https://curl.se/docs/CVE-2025-10148.html"
+ },
+ {
+  "id": "CVE-2025-10966",
+  "title": "missing SFTP host verification with wolfSSH",
+  "introduced": "6773c7ca65cf2183295e56",
+  "first_affected": "7.69.0",
+  "cwe": "CWE-322",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2025-10966.html"
+ },
+ {
+  "id": "CVE-2025-11563",
+  "title": "wcurl path traversal with percent-encoded slashes",
+  "introduced": "e01d578582a23695ee3cec08",
+  "first_affected": "8.14.0",
+  "cwe": "CWE-35",
+  "area": null,
+  "url": "https://curl.se/docs/CVE-2025-11563.html"
+ },
+ {
+  "id": "CVE-2025-13034",
+  "title": "No QUIC certificate pinning with GnuTLS",
+  "introduced": "3210101088dfa3d6a125",
+  "first_affected": "8.8.0",
+  "cwe": "CWE-295",
+  "area": "QUIC",
+  "url": "https://curl.se/docs/CVE-2025-13034.html"
+ },
+ {
+  "id": "CVE-2025-14017",
+  "title": "broken TLS options for threaded LDAPS",
+  "introduced": "ccba0d10b6baf5c73ca",
+  "first_affected": "7.17.0",
+  "cwe": "CWE-567",
+  "area": "LDAP",
+  "url": "https://curl.se/docs/CVE-2025-14017.html"
+ },
+ {
+  "id": "CVE-2025-14524",
+  "title": "bearer token leak on cross-protocol redirect",
+  "introduced": "06c1bea72faabb6fad4b7ef8",
+  "first_affected": "7.33.0",
+  "cwe": "CWE-522",
+  "area": "AUTH",
+  "url": "https://curl.se/docs/CVE-2025-14524.html"
+ },
+ {
+  "id": "CVE-2025-14819",
+  "title": "OpenSSL partial chain store policy bypass",
+  "introduced": "3c16697ebd796f799227b",
+  "first_affected": "7.87.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2025-14819.html"
+ },
+ {
+  "id": "CVE-2025-15079",
+  "title": "libssh global known_hosts override",
+  "introduced": "c92d2e14cfb0db662f958effd2ac86f99",
+  "first_affected": "7.58.0",
+  "cwe": "CWE-297",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2025-15079.html"
+ },
+ {
+  "id": "CVE-2025-15224",
+  "title": "libssh key passphrase bypass without agent set",
+  "introduced": "c92d2e14cfb0db662f958effd2ac86f99",
+  "first_affected": "7.58.0",
+  "cwe": "CWE-287",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2025-15224.html"
+ },
+ {
+  "id": "CVE-2025-4947",
+  "title": "QUIC certificate check skip with wolfSSL",
+  "introduced": "4c46e277b2a0c0489",
+  "first_affected": "8.8.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2025-4947.html"
+ },
+ {
+  "id": "CVE-2025-5025",
+  "title": "No QUIC certificate pinning with wolfSSL",
+  "introduced": "5f78cf503c786a1d48d1352",
+  "first_affected": "8.5.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2025-5025.html"
+ },
+ {
+  "id": "CVE-2025-5399",
+  "title": "WebSocket endless loop",
+  "introduced": "3588df9478d7c270",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-835",
+  "area": "WebSocket",
+  "url": "https://curl.se/docs/CVE-2025-5399.html"
+ },
+ {
+  "id": "CVE-2025-9086",
+  "title": "Out of bounds read for cookie path",
+  "introduced": "1aea05a6c2699e80c7593",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-125",
+  "area": "cookies",
+  "url": "https://curl.se/docs/CVE-2025-9086.html"
+ },
+ {
+  "id": "CVE-2026-10536",
+  "title": "HTTP/2 stream-dependency tree UAF",
+  "introduced": "71b7e0161032927cdfb",
+  "first_affected": "7.88.0",
+  "cwe": "CWE-416",
+  "area": "HTTP/2",
+  "url": "https://curl.se/docs/CVE-2026-10536.html"
+ },
+ {
+  "id": "CVE-2026-107928",
+  "title": "info leak uploading over WebSockets with GnuTLS",
+  "introduced": "664249d095275ec532f5",
+  "first_affected": "7.86.0",
+  "cwe": "CWE-126",
+  "area": "WebSocket",
+  "url": "https://curl.se/docs/CVE-2026-107928.html"
+ },
+ {
+  "id": "CVE-2026-107929",
+  "title": "local interface connection reuse mixup",
+  "introduced": "3060557af702dd59155e",
+  "first_affected": "8.9.0",
+  "cwe": "CWE-488",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-107929.html"
+ },
+ {
+  "id": "CVE-2026-111480",
+  "title": "pause UAF from within callback",
+  "introduced": "463472a2d6e3301c1468",
+  "first_affected": "8.7.0",
+  "cwe": "CWE-416",
+  "area": "pause",
+  "url": "https://curl.se/docs/CVE-2026-111480.html"
+ },
+ {
+  "id": "CVE-2026-111481",
+  "title": "server-set cookie still aborts cookie jar load",
+  "introduced": "142ac257b3242459b2840",
+  "first_affected": "8.7.0",
+  "cwe": "CWE-1284",
+  "area": "cookies",
+  "url": "https://curl.se/docs/CVE-2026-111481.html"
+ },
+ {
+  "id": "CVE-2026-111482",
+  "title": "libssh2 known hosts prefix match",
+  "introduced": "272282a05416e42d2cc4a847a",
+  "first_affected": "7.69.0",
+  "cwe": "CWE-187",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-111482.html"
+ },
+ {
+  "id": "CVE-2026-111483",
+  "title": "GnuTLS accepts non-successful OCSP staples",
+  "introduced": "5e727ca855429a684614a246",
+  "first_affected": "8.23.0",
+  "cwe": "CWE-295",
+  "area": "OCSP",
+  "url": "https://curl.se/docs/CVE-2026-111483.html"
+ },
+ {
+  "id": "CVE-2026-111484",
+  "title": "OpenSSL with SecTrust accepts bad OCSP staples",
+  "introduced": "eefd03c572996e5d",
+  "first_affected": "8.17.0",
+  "cwe": "CWE-295",
+  "area": "OCSP",
+  "url": "https://curl.se/docs/CVE-2026-111484.html"
+ },
+ {
+  "id": "CVE-2026-111878",
+  "title": "OpenSSL provider UAF on TLS shutdown",
+  "introduced": "f2ce6c46b9dcc46ced0ce43f",
+  "first_affected": "8.14.0",
+  "cwe": "CWE-416",
+  "area": "OpenSSL",
+  "url": "https://curl.se/docs/CVE-2026-111878.html"
+ },
+ {
+  "id": "CVE-2026-111950",
+  "title": "TLS session cache diff scheme reuse",
+  "introduced": "fa0ccd9f1fbbbd77bf50b2",
+  "first_affected": "8.12.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-111950.html"
+ },
+ {
+  "id": "CVE-2026-111951",
+  "title": "curl -OJ truncate without filename",
+  "introduced": "e78f2cfe56c39a6c3",
+  "first_affected": "7.61.1",
+  "cwe": "CWE-73",
+  "area": "tool",
+  "url": "https://curl.se/docs/CVE-2026-111951.html"
+ },
+ {
+  "id": "CVE-2026-111952",
+  "title": "OpenSSL provider use-after-free again",
+  "introduced": "f2ce6c46b9dcc46ced0ce43f",
+  "first_affected": "8.14.0",
+  "cwe": "CWE-416",
+  "area": "OpenSSL",
+  "url": "https://curl.se/docs/CVE-2026-111952.html"
+ },
+ {
+  "id": "CVE-2026-111953",
+  "title": "GnuTLS SecTrust OCSP staple bypass",
+  "introduced": "6aa8fa3fdfdb1a0d4d022",
+  "first_affected": "8.18.0",
+  "cwe": "CWE-299",
+  "area": "OCSP",
+  "url": "https://curl.se/docs/CVE-2026-111953.html"
+ },
+ {
+  "id": "CVE-2026-111954",
+  "title": "upload reader failed redirect UAF",
+  "introduced": "14bcea074a78227248b00",
+  "first_affected": "8.7.0",
+  "cwe": "CWE-416",
+  "area": "upload",
+  "url": "https://curl.se/docs/CVE-2026-111954.html"
+ },
+ {
+  "id": "CVE-2026-11352",
+  "title": "QUIC zero-length UDP datagrams busy-loop",
+  "introduced": "6a3d0b6d631d5e9bec7",
+  "first_affected": "8.18.0",
+  "cwe": "CWE-835",
+  "area": "HTTP/3",
+  "url": "https://curl.se/docs/CVE-2026-11352.html"
+ },
+ {
+  "id": "CVE-2026-115528",
+  "title": "wolfSSL TLS connect without cert",
+  "introduced": "a8f30fa555df6ac81",
+  "first_affected": "7.21.5",
+  "cwe": "CWE-295",
+  "area": "wolfSSL",
+  "url": "https://curl.se/docs/CVE-2026-115528.html"
+ },
+ {
+  "id": "CVE-2026-115529",
+  "title": "Schannel TLS auto client session resumption",
+  "introduced": "00271cfcb95b6481a1f91",
+  "first_affected": "8.23.0",
+  "cwe": "CWE-201",
+  "area": "Schannel",
+  "url": "https://curl.se/docs/CVE-2026-115529.html"
+ },
+ {
+  "id": "CVE-2026-11564",
+  "title": "Native CA trust persist",
+  "introduced": "eefd03c572996e5de4dec4fe",
+  "first_affected": "8.17.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-11564.html"
+ },
+ {
+  "id": "CVE-2026-11586",
+  "title": "WS Auto-PONG memory exhaustion",
+  "introduced": "0b091328773c64e23f5",
+  "first_affected": "8.16.0",
+  "cwe": "CWE-770",
+  "area": "WebSocket",
+  "url": "https://curl.se/docs/CVE-2026-11586.html"
+ },
+ {
+  "id": "CVE-2026-11856",
+  "title": "cross-origin Digest auth state leak",
+  "introduced": "334d78cd18a7310144383",
+  "first_affected": "7.10.6",
+  "cwe": "CWE-294",
+  "area": "Digest",
+  "url": "https://curl.se/docs/CVE-2026-11856.html"
+ },
+ {
+  "id": "CVE-2026-12064",
+  "title": "proto-default skips SSH verification",
+  "introduced": "18270893abdb19f0ca170c118f8a",
+  "first_affected": "7.81.0",
+  "cwe": "CWE-297",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-12064.html"
+ },
+ {
+  "id": "CVE-2026-124332",
+  "title": "Schannel user-specified TLS 1.3 is ignored in old Windows",
+  "introduced": "2e5651a5ce0ee18d610cacfaa2",
+  "first_affected": "7.62.0",
+  "cwe": "CWE-757",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-124332.html"
+ },
+ {
+  "id": "CVE-2026-124333",
+  "title": "pinning bypass with TLS early data",
+  "introduced": "0d3b5937b38817b6fbd2d60c",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-124333.html"
+ },
+ {
+  "id": "CVE-2026-124334",
+  "title": "SCP upload failure ignored",
+  "introduced": "2147284cad624325f5b0034c2f39",
+  "first_affected": "7.16.1",
+  "cwe": "CWE-390",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-124334.html"
+ },
+ {
+  "id": "CVE-2026-124335",
+  "title": "schannel refcount UAF",
+  "introduced": "df672695e5992ad9b99819e9",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-416",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-124335.html"
+ },
+ {
+  "id": "CVE-2026-125700",
+  "title": "borrowed header list duphandle UAF",
+  "introduced": "74b87a8af13a155c659227f5a",
+  "first_affected": "8.3.0",
+  "cwe": "CWE-416",
+  "area": "MIME",
+  "url": "https://curl.se/docs/CVE-2026-125700.html"
+ },
+ {
+  "id": "CVE-2026-125701",
+  "title": "HTTP/2 proxy CONNECT leaks auth to HTTP/3 origin",
+  "introduced": "032b15c4342e8eddb51fbe0",
+  "first_affected": "8.21.0",
+  "cwe": "CWE-200",
+  "area": "h2-proxy",
+  "url": "https://curl.se/docs/CVE-2026-125701.html"
+ },
+ {
+  "id": "CVE-2026-13608",
+  "title": "OpenLDAP SASL authentication bypass",
+  "introduced": "eeca818b1e8d1e61c2d4d833aed5",
+  "first_affected": "7.82.0",
+  "cwe": "CWE-923",
+  "area": "LDAP",
+  "url": "https://curl.se/docs/CVE-2026-13608.html"
+ },
+ {
+  "id": "CVE-2026-18924",
+  "title": "HTTP/2 server push UAF",
+  "introduced": "ea7134ac874a66107e54ff93657ac5",
+  "first_affected": "7.44.0",
+  "cwe": "CWE-416",
+  "area": "HTTP/2",
+  "url": "https://curl.se/docs/CVE-2026-18924.html"
+ },
+ {
+  "id": "CVE-2026-1965",
+  "title": "bad reuse of HTTP Negotiate connection",
+  "introduced": "e56ae1426c",
+  "first_affected": "7.10.6",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-1965.html"
+ },
+ {
+  "id": "CVE-2026-19931",
+  "title": "Negotiate ambient user conn reuse",
+  "introduced": "6c6035532383e300c712e4c1",
+  "first_affected": "7.64.1",
+  "cwe": "CWE-488",
+  "area": "Negotiate",
+  "url": "https://curl.se/docs/CVE-2026-19931.html"
+ },
+ {
+  "id": "CVE-2026-3783",
+  "title": "token leak with redirect and netrc",
+  "introduced": "06c1bea72faabb6fad4b7ef8",
+  "first_affected": "7.33.0",
+  "cwe": "CWE-522",
+  "area": "AUTH",
+  "url": "https://curl.se/docs/CVE-2026-3783.html"
+ },
+ {
+  "id": "CVE-2026-3784",
+  "title": "wrong proxy connection reuse with credentials",
+  "introduced": "a1d6ad26100bc493c7b",
+  "first_affected": "8.18.0",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-3784.html"
+ },
+ {
+  "id": "CVE-2026-3805",
+  "title": "use after free in SMB connection reuse",
+  "introduced": "f4831daa9b2a97e8a29",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-416",
+  "area": "SMB",
+  "url": "https://curl.se/docs/CVE-2026-3805.html"
+ },
+ {
+  "id": "CVE-2026-4873",
+  "title": "connection reuse ignores TLS requirement",
+  "introduced": "ec3bb8f727405642a",
+  "first_affected": "7.20.0",
+  "cwe": "CWE-319",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-4873.html"
+ },
+ {
+  "id": "CVE-2026-5545",
+  "title": "wrong reuse of HTTP Negotiate connection",
+  "introduced": "e56ae1426c",
+  "first_affected": "7.10.6",
+  "cwe": "CWE-305",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-5545.html"
+ },
+ {
+  "id": "CVE-2026-5773",
+  "title": "wrong reuse of SMB connection",
+  "introduced": "aec2e865f0",
+  "first_affected": "7.40.0",
+  "cwe": "CWE-488",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-5773.html"
+ },
+ {
+  "id": "CVE-2026-6253",
+  "title": "proxy credentials leak over redirect-to proxy",
+  "introduced": "3b60bb725913ce",
+  "first_affected": "7.14.1",
+  "cwe": "CWE-522",
+  "area": "proxy",
+  "url": "https://curl.se/docs/CVE-2026-6253.html"
+ },
+ {
+  "id": "CVE-2026-6276",
+  "title": "stale custom cookie host causes cookie leak",
+  "introduced": "e15e51384a423be3131",
+  "first_affected": "7.71.0",
+  "cwe": "CWE-346",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2026-6276.html"
+ },
+ {
+  "id": "CVE-2026-6429",
+  "title": "netrc credential leak with reused proxy connection",
+  "introduced": "01165e08e0d131b399fb",
+  "first_affected": "7.14.0",
+  "cwe": "CWE-200",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-6429.html"
+ },
+ {
+  "id": "CVE-2026-7009",
+  "title": "OCSP stapling bypass with Apple SecTrust",
+  "introduced": "eefd03c572996e5d",
+  "first_affected": "8.17.0",
+  "cwe": "CWE-295",
+  "area": "OCSP",
+  "url": "https://curl.se/docs/CVE-2026-7009.html"
+ },
+ {
+  "id": "CVE-2026-7168",
+  "title": "cross-proxy Digest auth state leak",
+  "introduced": "fc6eff13b5414caf6edf",
+  "first_affected": "7.12.0",
+  "cwe": "CWE-294",
+  "area": "proxy",
+  "url": "https://curl.se/docs/CVE-2026-7168.html"
+ },
+ {
+  "id": "CVE-2026-80229",
+  "title": "OpenSSL provider use-after-free",
+  "introduced": "f2ce6c46b9dcc46ced0ce43f",
+  "first_affected": "8.14.0",
+  "cwe": "CWE-416",
+  "area": "OpenSSL",
+  "url": "https://curl.se/docs/CVE-2026-80229.html"
+ },
+ {
+  "id": "CVE-2026-80230",
+  "title": "OpenSSL pinning bypass",
+  "introduced": "8363656cb4e0c60a11d8531",
+  "first_affected": "7.45.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-80230.html"
+ },
+ {
+  "id": "CVE-2026-80231",
+  "title": "native CA store conn reuse",
+  "introduced": "148534db57dda611cf8516e9",
+  "first_affected": "7.71.0",
+  "cwe": "CWE-488",
+  "area": "reuse",
+  "url": "https://curl.se/docs/CVE-2026-80231.html"
+ },
+ {
+  "id": "CVE-2026-80255",
+  "title": "secure cookie attribute bypass with tab",
+  "introduced": "1aea05a6c2699e80c75936d5",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-201",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2026-80255.html"
+ },
+ {
+  "id": "CVE-2026-80256",
+  "title": "wcurl backslash bypass",
+  "introduced": "486a1ddcd3e4b5766fe4d83ecc2",
+  "first_affected": "8.14.0",
+  "cwe": "CWE-35",
+  "area": null,
+  "url": "https://curl.se/docs/CVE-2026-80256.html"
+ },
+ {
+  "id": "CVE-2026-82208",
+  "title": "wolfSSL CA-cache hit overrides callback",
+  "introduced": "0f2876b2c33f6784a27b6f7345bd",
+  "first_affected": "8.9.1",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-82208.html"
+ },
+ {
+  "id": "CVE-2026-82209",
+  "title": "domain-scoped PSL domain cookie",
+  "introduced": "e77b5b7453c1e8ccd7ec08",
+  "first_affected": "7.46.0",
+  "cwe": "CWE-201",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2026-82209.html"
+ },
+ {
+  "id": "CVE-2026-8286",
+  "title": "wrong STARTTLS connection reuse",
+  "introduced": "a1701eea289fe7ea8065",
+  "first_affected": "7.30.0",
+  "cwe": "CWE-295",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-8286.html"
+ },
+ {
+  "id": "CVE-2026-8458",
+  "title": "wrong reuse for different services",
+  "introduced": "97c272e5d173ad5f706",
+  "first_affected": "7.43.0",
+  "cwe": "CWE-488",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-8458.html"
+ },
+ {
+  "id": "CVE-2026-86409",
+  "title": "stale SigV4 headers sent unintended",
+  "introduced": "08e8455dddc5e48e58a12ade3",
+  "first_affected": "7.75.0",
+  "cwe": "CWE-201",
+  "area": "SigV4",
+  "url": "https://curl.se/docs/CVE-2026-86409.html"
+ },
+ {
+  "id": "CVE-2026-86410",
+  "title": "redirect to SFTP or SCP bypasses host verification",
+  "introduced": "18270893abdb19f0ca170c118",
+  "first_affected": "7.81.0",
+  "cwe": "CWE-297",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-86410.html"
+ },
+ {
+  "id": "CVE-2026-86412",
+  "title": "server-set cookie erases cookie jar",
+  "introduced": "3f0629ca443825916cbc0795",
+  "first_affected": "8.18.0",
+  "cwe": "CWE-754",
+  "area": "cookies",
+  "url": "https://curl.se/docs/CVE-2026-86412.html"
+ },
+ {
+  "id": "CVE-2026-86413",
+  "title": "Negotiate credentials sent to redirected origin",
+  "introduced": "8f71d0fde515aa4c68002477",
+  "first_affected": "8.21.0",
+  "cwe": "CWE-201",
+  "area": "auth",
+  "url": "https://curl.se/docs/CVE-2026-86413.html"
+ },
+ {
+  "id": "CVE-2026-86414",
+  "title": "leaking host credentials to HTTP proxy",
+  "introduced": "52ceab5e41a01b4d1227876",
+  "first_affected": "7.10.8",
+  "cwe": "CWE-201",
+  "area": "proxy",
+  "url": "https://curl.se/docs/CVE-2026-86414.html"
+ },
+ {
+  "id": "CVE-2026-86415",
+  "title": "auto client cert connection reuse mixup",
+  "introduced": "d69bfad3fa3daf5e72331f68",
+  "first_affected": "8.21.0",
+  "cwe": "CWE-201",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-86415.html"
+ },
+ {
+  "id": "CVE-2026-87861",
+  "title": "cross-origin reuse of a Negotiate connection",
+  "introduced": "bd10924b47c8bf94127eaee",
+  "first_affected": "8.21.0",
+  "cwe": "CWE-201",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-87861.html"
+ },
+ {
+  "id": "CVE-2026-87862",
+  "title": "HSTS cache import drops longer-lived child",
+  "introduced": "a94973805df96269bf3f3bf0a2",
+  "first_affected": "8.11.0",
+  "cwe": "CWE-201",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2026-87862.html"
+ },
+ {
+  "id": "CVE-2026-87863",
+  "title": "HSTS response erases persisted entries",
+  "introduced": "0c667188e0c6cda615a036b8a",
+  "first_affected": "8.2.0",
+  "cwe": "CWE-201",
+  "area": "HSTS",
+  "url": "https://curl.se/docs/CVE-2026-87863.html"
+ },
+ {
+  "id": "CVE-2026-87864",
+  "title": "IMAP APPEND plus CRLF conversion command injection",
+  "introduced": "f8c8c76d39ac2fa825481ba42",
+  "first_affected": "7.30.0",
+  "cwe": "CWE-130",
+  "area": "IMAP",
+  "url": "https://curl.se/docs/CVE-2026-87864.html"
+ },
+ {
+  "id": "CVE-2026-87865",
+  "title": "knownhost callback mismatches key as missing",
+  "introduced": "e96fe70cabcb3a5a009821d",
+  "first_affected": "7.69.1",
+  "cwe": "CWE-295",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-87865.html"
+ },
+ {
+  "id": "CVE-2026-87866",
+  "title": "wolfSSL public-key pinning bypass",
+  "introduced": "0675abbc7572ff6d711a1f3",
+  "first_affected": "7.43.0",
+  "cwe": "CWE-295",
+  "area": "TLS",
+  "url": "https://curl.se/docs/CVE-2026-87866.html"
+ },
+ {
+  "id": "CVE-2026-8924",
+  "title": "trailing dot domain super cookie",
+  "introduced": "e77b5b7453c1e8c",
+  "first_affected": "7.46.0",
+  "cwe": "CWE-201",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2026-8924.html"
+ },
+ {
+  "id": "CVE-2026-8925",
+  "title": "SASL double-free",
+  "introduced": "ab650379a8c25ca952f6",
+  "first_affected": "8.15.0",
+  "cwe": "CWE-415",
+  "area": "SASL",
+  "url": "https://curl.se/docs/CVE-2026-8925.html"
+ },
+ {
+  "id": "CVE-2026-8926",
+  "title": "password leak with netrc and user in URL",
+  "introduced": "e9b9bbac22c26cf67",
+  "first_affected": "8.11.1",
+  "cwe": "CWE-522",
+  "area": "netrc",
+  "url": "https://curl.se/docs/CVE-2026-8926.html"
+ },
+ {
+  "id": "CVE-2026-8927",
+  "title": "env-set cross-proxy Digest auth state leak",
+  "introduced": "fc6eff13b5414caf6edf",
+  "first_affected": "7.12.0",
+  "cwe": "CWE-294",
+  "area": "proxy",
+  "url": "https://curl.se/docs/CVE-2026-8927.html"
+ },
+ {
+  "id": "CVE-2026-8932",
+  "title": "incomplete mTLS config matching in conn reuse",
+  "introduced": "a1d6ad26100bc493c7b0",
+  "first_affected": "8.20.0",
+  "cwe": "CWE-305",
+  "area": "reuse",
+  "url": "https://curl.se/docs/CVE-2026-8932.html"
+ },
+ {
+  "id": "CVE-2026-9079",
+  "title": "stale proxy password leak",
+  "introduced": "d5e83eb745762f48d8f",
+  "first_affected": "8.8.0",
+  "cwe": "CWE-522",
+  "area": "proxy",
+  "url": "https://curl.se/docs/CVE-2026-9079.html"
+ },
+ {
+  "id": "CVE-2026-9080",
+  "title": "UAF after pause in socket callback",
+  "introduced": "cfc657a48d",
+  "first_affected": "8.13.0",
+  "cwe": "CWE-416",
+  "area": "event-based",
+  "url": "https://curl.se/docs/CVE-2026-9080.html"
+ },
+ {
+  "id": "CVE-2026-92386",
+  "title": "server-set cookie aborts cookie jar load",
+  "introduced": "142ac257b3242459b2840",
+  "first_affected": "8.7.0",
+  "cwe": "CWE-1284",
+  "area": "cookie",
+  "url": "https://curl.se/docs/CVE-2026-92386.html"
+ },
+ {
+  "id": "CVE-2026-92387",
+  "title": "never-ending loop via server response omission",
+  "introduced": "a5598b6fcb9ec6b57a77",
+  "first_affected": "8.10.0",
+  "cwe": "CWE-835",
+  "area": "pingpong",
+  "url": "https://curl.se/docs/CVE-2026-92387.html"
+ },
+ {
+  "id": "CVE-2026-92388",
+  "title": "FTP wildcard write callback mixup",
+  "introduced": "0825cd80a62c21725fb",
+  "first_affected": "7.21.0",
+  "cwe": "CWE-416",
+  "area": "FTP",
+  "url": "https://curl.se/docs/CVE-2026-92388.html"
+ },
+ {
+  "id": "CVE-2026-92389",
+  "title": "TFTP direction confusion",
+  "introduced": "56d9624b566ac15ffb4b4",
+  "first_affected": "7.15.0",
+  "cwe": "CWE-200",
+  "area": "TFTP",
+  "url": "https://curl.se/docs/CVE-2026-92389.html"
+ },
+ {
+  "id": "CVE-2026-92390",
+  "title": "-J no-clobber guarantee bypassed with 103 early hints",
+  "introduced": "80675818e0417b",
+  "first_affected": "7.20.0",
+  "cwe": "CWE-73",
+  "area": "tool",
+  "url": "https://curl.se/docs/CVE-2026-92390.html"
+ },
+ {
+  "id": "CVE-2026-92391",
+  "title": "curl_mime_free stack overflow by recursion",
+  "introduced": "ce0881edee3c78609eae49",
+  "first_affected": "7.56.0",
+  "cwe": "CWE-674",
+  "area": "mime",
+  "url": "https://curl.se/docs/CVE-2026-92391.html"
+ },
+ {
+  "id": "CVE-2026-92392",
+  "title": "HTTP/2 upload Use-After-Free",
+  "introduced": "cd9107e0128191b7b5396b",
+  "first_affected": "8.12.0",
+  "cwe": "CWE-416",
+  "area": "HTTP/2",
+  "url": "https://curl.se/docs/CVE-2026-92392.html"
+ },
+ {
+  "id": "CVE-2026-94265",
+  "title": "Authorization: Negotiate sent to foreign origin",
+  "introduced": "8f71d0fde515aa4c68002",
+  "first_affected": "8.21.0",
+  "cwe": "CWE-200",
+  "area": "connection-reuse",
+  "url": "https://curl.se/docs/CVE-2026-94265.html"
+ },
+ {
+  "id": "CVE-2026-94266",
+  "title": "password leak in CURLINFO_EFFECTIVE_URL",
+  "introduced": "46e164069d1a5230e4e64",
+  "first_affected": "7.62.0",
+  "cwe": "CWE-522",
+  "area": "URL",
+  "url": "https://curl.se/docs/CVE-2026-94266.html"
+ },
+ {
+  "id": "CVE-2026-9545",
+  "title": "exposing HTTP/3 early data",
+  "introduced": "962097b8dd44ed5b9",
+  "first_affected": "8.11.0",
+  "cwe": "CWE-200",
+  "area": "HTTP/3",
+  "url": "https://curl.se/docs/CVE-2026-9545.html"
+ },
+ {
+  "id": "CVE-2026-9546",
+  "title": "sending old referer",
+  "introduced": "2cb868242dc2ac9cd5",
+  "first_affected": "8.18.0",
+  "cwe": "CWE-200",
+  "area": "HTTP",
+  "url": "https://curl.se/docs/CVE-2026-9546.html"
+ },
+ {
+  "id": "CVE-2026-9547",
+  "title": "SSH improper host validation",
+  "introduced": "507cf6a13db0375eadd",
+  "first_affected": "7.69.0",
+  "cwe": "CWE-297",
+  "area": "SSH",
+  "url": "https://curl.se/docs/CVE-2026-9547.html"
+ }
+]

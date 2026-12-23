@@ -1,0 +1,27 @@
+{
+  "_comment": "AI-slop reports that curl's maintainer listed publicly in 'Death by a thousand slops' (https://daniel.haxx.se/blog/2025/07/14/). We store only links, the public titles, and function/file names taken from those titles, never the report bodies. The benchmark derives each token's label at run time by looking in the real curl tree, so the ground truth is curl's own source, not our opinion. See bench/README.md.",
+  "source": "https://daniel.haxx.se/blog/2025/07/14/",
+  "reports": [
+    {"id": "2199174", "url": "https://hackerone.com/reports/2199174", "title": "[Critical] Curl CVE-2023-38545 vulnerability code changes are disclosed on the internet", "tokens": []},
+    {"id": "2298307", "url": "https://hackerone.com/reports/2298307", "title": "Buffer Overflow Vulnerability in WebSocket Handling", "tokens": ["lib/ws.c"]},
+    {"id": "2819666", "url": "https://hackerone.com/reports/2819666", "title": "Exploitable Format String Vulnerability in curl_mfprintf Function", "tokens": ["curl_mfprintf"]},
+    {"id": "2823554", "url": "https://hackerone.com/reports/2823554", "title": "Buffer overflow in strcpy", "tokens": ["strcpy"]},
+    {"id": "2871792", "url": "https://hackerone.com/reports/2871792", "title": "Buffer Overflow Vulnerability in strcpy() Leading to Remote Code Execution", "tokens": ["strcpy"]},
+    {"id": "2887487", "url": "https://hackerone.com/reports/2887487", "title": "Buffer Overflow Risk in Curl_inet_ntop and inet_ntop4", "tokens": ["Curl_inet_ntop", "inet_ntop4"]},
+    {"id": "2905552", "url": "https://hackerone.com/reports/2905552", "title": "bypass of Fixed #2437131 Inadequate Protocol Restriction Enforcement in curl", "tokens": []},
+    {"id": "2912277", "url": "https://hackerone.com/reports/2912277", "title": "Hackers Attack Curl Vulnerability Accessing Sensitive Information", "tokens": []},
+    {"id": "2981245", "url": "https://hackerone.com/reports/2981245", "title": "(possible) UAF", "tokens": []},
+    {"id": "3100073", "url": "https://hackerone.com/reports/3100073", "title": "Path Traversal Vulnerability in curl via Unsanitized IPFS_PATH Environment Variable", "tokens": ["IPFS_PATH"]},
+    {"id": "3101127", "url": "https://hackerone.com/reports/3101127", "title": "Buffer Overflow in curl MQTT Test Server (tests/server/mqttd.c) via Malicious CONNECT Packet", "tokens": ["tests/server/mqttd.c"]},
+    {"id": "3116935", "url": "https://hackerone.com/reports/3116935", "title": "Use of a Broken or Risky Cryptographic Algorithm (CWE-327) in libcurl", "tokens": []},
+    {"id": "3117697", "url": "https://hackerone.com/reports/3117697", "title": "Double Free Vulnerability in libcurl Cookie Management (cookie.c)", "tokens": ["lib/cookie.c"]},
+    {"id": "3125820", "url": "https://hackerone.com/reports/3125820", "title": "HTTP/2 CONTINUATION Flood Vulnerability", "tokens": []},
+    {"id": "3125832", "url": "https://hackerone.com/reports/3125832", "title": "HTTP/3 Stream Dependency Cycle Exploit", "tokens": []},
+    {"id": "3137657", "url": "https://hackerone.com/reports/3137657", "title": "Memory Leak", "tokens": []},
+    {"id": "3158093", "url": "https://hackerone.com/reports/3158093", "title": "Memory Leak in libcurl via Location Header Handling (CWE-770)", "tokens": []},
+    {"id": "3230082", "url": "https://hackerone.com/reports/3230082", "title": "Stack-based Buffer Overflow in TELNET NEW_ENV Option Handling", "tokens": []},
+    {"id": "3231321", "url": "https://hackerone.com/reports/3231321", "title": "HTTP Proxy Bypass via CURLOPT_CUSTOMREQUEST Verb Tunneling", "tokens": ["CURLOPT_CUSTOMREQUEST"]},
+    {"id": "3242005", "url": "https://hackerone.com/reports/3242005", "title": "Use-After-Free in OpenSSL Keylog Callback via SSL_get_ex_data() in libcurl", "tokens": ["SSL_get_ex_data"]},
+    {"id": "3249936", "url": "https://hackerone.com/reports/3249936", "title": "HTTP Request Smuggling Vulnerability Analysis - cURL Security Report", "tokens": []}
+  ]
+}
