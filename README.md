@@ -1,37 +1,122 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" width="100%" alt="SlopShield: verify before you read. A report says nothing checks the size before a strcpy in lib/ws.c. SlopShield shows that line 1283 checks it, and asks which input still gets past.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/DevSurafel/slopshield/actions/workflows/ci.yml"><img src="https://github.com/DevSurafel/slopshield/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0b6b57" alt="License: Apache-2.0"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-0b6b57" alt="Python 3.12 or newer">
+  <img src="https://img.shields.io/badge/status-alpha-b7791f" alt="Status: alpha">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#measured-results">Results</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="docs/TRY-IT.md">Step-by-step guide</a>
+</p>
+
 # SlopShield
 
-**Verify before you read. Automated triage for AI-era bug reports and pull requests.**
+**Automated triage for security bug reports and pull requests.** SlopShield checks what a report says
+against the actual code, reproduces the crash in a sandbox, finds the commit that caused it, and gives
+the maintainer one page with the evidence.
 
-Open-source maintainers are no longer drowning in obvious junk — they are drowning in *plausible*
-reports. curl's maintainer Daniel Stenberg wrote that since spring 2026 the slop reports are
-["practically gone"](https://daniel.haxx.se/blog/tag/ai/) and that the problem had become **high
-volume, high quality**: curl now gets more than one security report a day, four to five times the
-2024 rate, almost all AI-assisted, each hundreds of lines long and expensive to read. A maintainer's
-day goes into verifying claims, judging severity, reproducing, tracing when a bug was introduced, and
-writing the paperwork — before knowing whether the report is even true.
-
-Tools like [Vouch](https://github.com/mitchellh/vouch) and GitHub's own per-user and
-organization-level PR limits already decide **who** may contribute. **SlopShield is different: it does
-the expensive part.** It reads an incoming security report or pull request and, before a human spends
-a minute on it, checks the claims against the actual code, looks for duplicates, reproduces the proof
-of concept in a locked-down sandbox, bisects to the introducing commit, and drafts the severity and
-the paperwork — then hands the maintainer one **Triage Card** they can act on in under a minute.
-
-It is self-hostable, private by default, and works with **no LLM at all**. It never closes, rejects
-or comments publicly unless you configure it to, and it **never labels a person** a spammer or a
-cheat — it reports only what it observed.
-
-> **Status: 0.1, alpha.** The pipeline, CLI, GitHub App, Action and dashboard work and are tested;
-> see [Limitations](#limitations). Feedback and real-world reports very welcome.
-
----
+- **It checks the claims, not the person.** It never guesses who used AI and never labels anyone.
+- **It works without an LLM.** A cloud model is used only if you turn one on.
+- **You decide.** It never closes, rejects or posts anything unless you configure it to.
 
 ![The dashboard: a report whose bug isn't there scores 30 and shows the size check that prevents it; a real one scores 95, with the reproduced crash and the commit that introduced it](docs/demo.gif)
 
 *Real output on demo data. The first report is a restated public one that curl rejected; the second is
 about `cfgline`, our deliberately vulnerable toy project.*
 
-## What a Triage Card looks like
+## Why
+
+Obvious junk is no longer the main problem. curl's maintainer Daniel Stenberg writes that since spring
+2026 slop reports are ["practically gone"](https://daniel.haxx.se/blog/2026/10/22/ignore-the-slop/),
+and the hard part is now the volume. In May, curl was getting
+[more than one security report a day](https://daniel.haxx.se/blog/2026/05/26/the-pressure/), four to
+five times the 2024 rate. In April, only about
+[15–16% were confirmed as vulnerabilities](https://daniel.haxx.se/blog/2026/04/22/high-quality-chaos/).
+Somebody has to read all of them to find out which.
+
+[Vouch](https://github.com/mitchellh/vouch) and GitHub's own limits decide **who** may contribute.
+SlopShield checks **what is true**.
+
+## Quick start
+
+You need Python 3.12 or newer, git, and Docker or Podman if you want to run proofs of concept.
+
+```sh
+python3 -m venv slopshield-env && source slopshield-env/bin/activate
+pip install git+https://github.com/DevSurafel/slopshield
+slopshield sandbox build               # build the sandbox image (Docker/Podman; --mirror if it's slow)
+slopshield triage report.md --repo https://github.com/you/yourproject
+```
+
+SlopShield is **not on PyPI**. If you find a package with this name there, it isn't ours.
+
+New here? [docs/TRY-IT.md](docs/TRY-IT.md) goes from two practice reports to a real project, step by
+step.
+
+`report.md` can be anything — a HackerOne copy-paste, an email, a mailing-list post, a GitHub advisory
+JSON. That is the point of the CLI: projects like curl that do not take reports through GitHub can
+still use SlopShield. Add `--drafts` for the reply/test/patch/advisory drafts, `--json` for the full
+structured result, `--no-repro` to skip the sandbox.
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.png">
+  <img src="docs/images/how-it-works-light.png" width="100%" alt="Five steps with the results of a real run on the toy project: read, 6 claims; check, 6 of 6 found; reproduce, crash in cfg_parse_line(); trace, v1.1.0 to v1.2.0; hand over, 95 out of 100.">
+</picture>
+
+When every name in a report is real but the bug isn't there, SlopShield shows what a maintainer would
+point out: a size check before the copy, a copy of fixed text, a proof of concept that never calls the
+project. Those become questions for the reporter, never a rejection, and a reproduced crash overrules
+them.
+
+<details>
+<summary><b>All eight stages</b></summary>
+
+Every stage works without an LLM. If you configure one, it only adds structured extras, and any name it
+extracts is dropped unless it appears word for word in the report.
+
+1. **Intake & normalize** — parse the report; pull out the claimed class (CWE), files, functions, line
+   numbers, versions, commits and PoC; write a neutral ≤120-word summary and a list of every factual
+   claim. It notes, as an observable fact, whether the report opens with a short human-written
+   paragraph (Stenberg's request) — it never accuses anyone of using AI.
+2. **Claim verification** (static, no code run) — for every claim, check against the referenced commit
+   whether the file, symbol, line, quoted snippet, version and options actually exist. Symbols are
+   found with tree-sitter (C, C++, Python, JS/TS, Go, Rust, Java). This alone catches hallucinated
+   functions. Then it reads the code around the named place (C and C++) for facts that speak against
+   the report: a size check before the copy, a copy of fixed text, a comment explaining why it fits, a
+   PoC that carries its own copy of the function or never calls the project, or a crash log from the
+   reporter's own program. These become questions, never a rejection, and a reproduced crash
+   overrules them.
+3. **Duplicate & known-issue detection** — compare against earlier reports, the repo's advisories and
+   issues, and optionally OSV.dev, using local embeddings plus structural matching (same
+   file/function/CWE), and — once a bug is reproduced — the crash site and introducing commit.
+   Near-duplicates are clustered so you handle a group once.
+4. **Reproduction in a sandbox** — build the project at the claimed commit and run the PoC under
+   AddressSanitizer/UBSan, with **no network, a read-only root, dropped capabilities, memory/CPU/PID
+   limits and gVisor when available**. A crash counts only if it lands in the project's own code. See
+   [the threat model](docs/SECURITY-MODEL.md).
+5. **Bisect** — `git bisect run` with the reproduction to find the introducing commit and the affected
+   release range, without ever checking a revision out on the host.
+6. **Severity draft** — a CVSS v4.0 vector and score with a reason per metric, always a draft.
+7. **Drafts** (off by default) — reply to the reporter, regression test, an *unreviewed* patch
+   suggestion, and an advisory skeleton.
+8. **Verdict & priority** — a transparent weighted score; every signal, weight and value is shown. No
+   black-box "slop" label.
+
+</details>
+
+<details>
+<summary><b>A full triage card</b></summary>
 
 A real card from the test fixture `cfgline` (a deliberately-vulnerable toy project), lightly trimmed:
 
@@ -63,74 +148,7 @@ A real card from the test fixture `cfgline` (a deliberately-vulnerable toy proje
 > *How the priority was calculated* and *Drafts* (reply, regression test, patch, advisory) are
 > collapsed sections. Footer: SlopShield version, which models were used, and the time taken.
 
-When every name is real but the bug isn't there, the card shows what a maintainer would point out.
-This is from a restated public report that curl rejected (#3392174):
-
-> **Priority 30/100 · Needs info**
->
-> **What the code shows** — `Curl_ws_request()` checks the size first: `if(randlen >= sizeof(keyval))`,
-> while the report says there is no such check (`lib/ws.c:1283`)
->
-> **What to ask the reporter** — Which input still gets past it, and with what values?
-
-And when a report cites code that does not exist — the classic hallucination — the card says so plainly
-and the item drops to the bottom of the queue, marked **Invalid claims**, with every missing symbol
-listed and its evidence (`no match`).
-
-## Quick start
-
-You need Python 3.12 or newer, git, and Docker or Podman if you want to run proofs of concept.
-
-```sh
-python3 -m venv slopshield-env && source slopshield-env/bin/activate
-pip install git+https://github.com/DevSurafel/slopshield
-slopshield sandbox build               # build the sandbox image (Docker/Podman; --mirror if it's slow)
-slopshield triage report.md --repo https://github.com/you/yourproject
-```
-
-SlopShield is **not on PyPI**. If you find a package with this name there, it isn't ours.
-
-New here? [docs/TRY-IT.md](docs/TRY-IT.md) goes from two practice reports to a real project, step by
-step.
-
-`report.md` can be anything — a HackerOne copy-paste, an email, a mailing-list post, a GitHub advisory
-JSON. That is the point of the CLI: projects like curl that do not take reports through GitHub can
-still use SlopShield. Add `--drafts` for the reply/test/patch/advisory drafts, `--json` for the full
-structured result, `--no-repro` to skip the sandbox.
-
-## How it works
-
-Each incoming report flows through independent, separately-tested stages. Every stage works with
-**LLM = none**, falling back to regex and heuristics; an LLM, if configured, only adds structured,
-schema-validated extras, and any name it extracts is dropped unless it appears verbatim in the report.
-
-1. **Intake & normalize** — parse the report; pull out the claimed class (CWE), files, functions, line
-   numbers, versions, commits and PoC; write a neutral ≤120-word summary and a list of every factual
-   claim. It notes, as an observable fact, whether the report opens with a short human-written
-   paragraph (Stenberg's request) — it never accuses anyone of using AI.
-2. **Claim verification** (static, no code run) — for every claim, check against the referenced commit
-   whether the file, symbol, line, quoted snippet, version and options actually exist. Symbols are
-   found with tree-sitter (C, C++, Python, JS/TS, Go, Rust, Java). This alone catches hallucinated
-   functions. Then it reads the code around the named place (C and C++) for facts that speak against
-   the report: a size check before the copy, a copy of fixed text, a comment explaining why it fits, a
-   PoC that carries its own copy of the function or never calls the project, or a crash log from the
-   reporter's own program. These become questions, never a rejection, and a reproduced crash
-   overrules them.
-3. **Duplicate & known-issue detection** — compare against earlier reports, the repo's advisories and
-   issues, and optionally OSV.dev, using local embeddings plus structural matching (same
-   file/function/CWE), and — once a bug is reproduced — the crash site and introducing commit.
-   Near-duplicates are clustered so you handle a group once.
-4. **Reproduction in a sandbox** — build the project at the claimed commit and run the PoC under
-   AddressSanitizer/UBSan, with **no network, a read-only root, dropped capabilities, memory/CPU/PID
-   limits and gVisor when available**. A crash counts only if it lands in the project's own code. See
-   [the threat model](docs/SECURITY-MODEL.md).
-5. **Bisect** — `git bisect run` with the reproduction to find the introducing commit and the affected
-   release range, without ever checking a revision out on the host.
-6. **Severity draft** — a CVSS v4.0 vector and score with a reason per metric, always a draft.
-7. **Drafts** (off by default) — reply to the reporter, regression test, an *unreviewed* patch
-   suggestion, and an advisory skeleton.
-8. **Verdict & priority** — a transparent weighted score; every signal, weight and value is shown. No
-   black-box "slop" label.
+</details>
 
 ## Measured results
 
