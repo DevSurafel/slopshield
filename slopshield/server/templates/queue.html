@@ -1,22 +1,16 @@
 {% extends "base.html" %}
 {% block main %}
-<nav class="filters" aria-label="Queue state">
-  {% set suffix = "&repo=" ~ repo|urlencode if repo else "" %}
-  <a href="/?state={{ suffix }}" {% if not state %}aria-current="page"{% endif %}>Open</a>
-  {% for key, label in states.items() %}
-  <a href="/?state={{ key }}{{ suffix }}" {% if state == key %}aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
-  <a href="/?state=resolved{{ suffix }}" {% if state == "resolved" %}aria-current="page"{% endif %}>Resolved</a>
-</nav>
+{% set suffix = "&repo=" ~ repo|urlencode if repo else "" %}
+<h1 class="hidden">Reports</h1>
 {% if repos|length > 1 %}
-<nav class="filters small" aria-label="Repository">
+<nav class="repos" aria-label="Repository">
   <a href="/?state={{ state }}" {% if not repo %}aria-current="page"{% endif %}>All repositories</a>
   {% for name in repos %}
   <a href="/?state={{ state }}&repo={{ name|urlencode }}" {% if repo == name %}aria-current="page"{% endif %}>{{ name }}</a>
   {% endfor %}
 </nav>
 {% endif %}
-<div id="queue" hx-get="/?state={{ state }}{{ suffix }}" hx-trigger="every 30s" hx-swap="innerHTML">
+<div id="queue" hx-get="/?state={{ state }}{{ suffix }}" hx-trigger="every 15s" hx-swap="innerHTML">
   {% include "_queue.html" %}
 </div>
 {% endblock %}

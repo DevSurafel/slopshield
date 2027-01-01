@@ -92,7 +92,7 @@ One line per non-obvious choice: the decision, why, and how to change it. Newest
 
 ## Benchmark safety boundary (important)
 
-- **The benchmark never builds or runs an exploit against real-world software.** The brief asks for a
+- **The benchmark never builds or runs an exploit against real-world software.** The plan asked for a
   "reproduction success rate on real CVEs with PoCs"; writing working crash PoCs for real deployed
   software (curl and others) is exactly the artifact SlopShield exists to help a maintainer handle
   privately with the reporter's own PoC, and is not something this repository should ship or a CI job

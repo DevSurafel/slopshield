@@ -27,7 +27,7 @@ from slopshield.server.app import create_app, render_markdown
 from slopshield.server.settings import Settings
 from slopshield.server.webhooks import to_job, valid_signature
 from slopshield.server.worker import Worker
-from slopshield.store import Store
+from slopshield.store import ReportRow, Store
 
 from .conftest import FIXTURES, Project, commit, git, new_repo, report
 
@@ -309,6 +309,82 @@ def test_resolution_needs_a_csrf_token(
     assert web.post(url, data={"resolution": "accepted", "csrf": token}).status_code == 200
     row = store.get(report_id)
     assert row and row.resolution == "accepted"
+
+
+def csrf_of(web: TestClient) -> str:
+    return web.get("/").text.split('name="csrf" value="')[1].split('"')[0]
+
+
+def test_report_can_be_checked_again(
+    web: TestClient, store: Store, c_project: Project, config: Config
+) -> None:
+    report_id = stored(store, c_project, config)
+    with store.session() as session:
+        row = session.get(ReportRow, report_id)
+        assert row
+        row.source, row.source_id = "github_issue", "#5"
+    url = f"/reports/{report_id}/recheck"
+    sign_in(web, "writer")
+    assert web.post(url, data={"csrf": csrf_of(web)}).status_code == 404
+    sign_in(web, "maintainer")
+    assert web.post(url).status_code == 403
+    token = csrf_of(web)
+    for _ in range(2):  # pressing twice queues it once
+        assert web.post(url, data={"csrf": token}).status_code == 200
+    (job,) = store.open_jobs()
+    assert job.payload == {"repo": "o/cfgline", "kind": "issue", "target": "5"}
+    assert "Being checked again" in web.get(f"/reports/{report_id}").text
+    assert "Checking issue 5" in web.get("/").text
+
+
+def test_failed_checks_are_shown_to_admins_only(web: TestClient, store: Store) -> None:
+    payload = {"repo": "o/cfgline", "kind": "issue", "target": "9", "requested_by": "writer"}
+    for number in range(2):
+        store.enqueue(f"d{number}", payload)
+        job = store.next_job()
+        assert job
+        store.finish_job(job.id, "could not clone: <b>timeout</b>")
+    sign_in(web, "writer")
+    assert "Could not check" not in web.get("/").text
+    assert web.post(f"/jobs/{job.id}/retry", data={"csrf": csrf_of(web)}).status_code == 404
+    sign_in(web, "maintainer")
+    page = web.get("/").text
+    assert page.count("Could not check issue 9") == 1
+    assert "&lt;b&gt;timeout" in page
+    assert web.post(f"/jobs/{job.id}/retry").status_code == 403
+    assert web.post(f"/jobs/{job.id}/retry", data={"csrf": csrf_of(web)}).status_code == 200
+    (again,) = store.open_jobs()
+    assert again.status == "queued"
+    assert again.payload == payload  # the worker checks the requester again
+
+
+def test_errors_are_pages_for_people_and_json_for_scripts(web: TestClient) -> None:
+    html = {"Accept": "text/html"}
+    sign_in(web, "maintainer")
+    page = web.get("/reports/none", headers=html)
+    assert page.status_code == 404
+    assert "There is no such report" in page.text and "Go to the queue" in page.text
+    assert web.get("/reports/none").json()["detail"].startswith("There is no such report")
+    assert web.post("/webhook", content=b"{}").json() == {"detail": "Bad signature"}
+
+
+def test_report_page_leads_with_the_verdict(
+    web: TestClient, store: Store, c_project: Project, config: Config
+) -> None:
+    report_id = stored(store, c_project, config)
+    sign_in(web, "maintainer")
+    page = web.get(f"/reports/{report_id}").text
+    assert (
+        page.index("Next step:") < page.index("Claims found in the code") < page.index("<article")
+    )
+    assert "Thank you for the report." in page
+    assert "Open <span>1</span>" in web.get("/").text
+
+
+def test_empty_dashboard_explains_the_first_steps(web: TestClient) -> None:
+    sign_in(web, "maintainer")
+    page = web.get("/").text
+    assert "No reports yet" in page and "/slopshield triage" in page
 
 
 def test_security_headers(web: TestClient) -> None:

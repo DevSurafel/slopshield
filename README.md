@@ -26,8 +26,10 @@ cheat — it reports only what it observed.
 
 ---
 
-<!-- DEMO GIF PLACEHOLDER: replace with docs/demo.gif once recorded — see docs/launch/record-demo.md -->
-<!-- ![SlopShield triaging a report in the terminal](docs/demo.gif) -->
+![The dashboard: a report whose bug isn't there scores 30 and shows the size check that prevents it; a real one scores 95, with the reproduced crash and the commit that introduced it](docs/demo.gif)
+
+*Real output on demo data. The first report is a restated public one that curl rejected; the second is
+about `cfgline`, our deliberately vulnerable toy project.*
 
 ## What a Triage Card looks like
 
@@ -75,13 +77,18 @@ And when a report cites code that does not exist — the classic hallucination �
 and the item drops to the bottom of the queue, marked **Invalid claims**, with every missing symbol
 listed and its evidence (`no match`).
 
-## Quick start (CLI, 3 commands)
+## Quick start
+
+You need Python 3.12 or newer, git, and Docker or Podman if you want to run proofs of concept.
 
 ```sh
-pip install slopshield                 # not yet on PyPI for 0.1; use: pip install -e .
+python3 -m venv slopshield-env && source slopshield-env/bin/activate
+pip install git+https://github.com/DevSurafel/slopshield
 slopshield sandbox build               # build the sandbox image (Docker/Podman; --mirror if it's slow)
 slopshield triage report.md --repo https://github.com/you/yourproject
 ```
+
+SlopShield is **not on PyPI**. If you find a package with this name there, it isn't ours.
 
 New here? [docs/TRY-IT.md](docs/TRY-IT.md) goes from two practice reports to a real project, step by
 step.
@@ -199,7 +206,7 @@ SlopShield do the verification work on what arrives.
 - The advisory **comments** API is in public preview; if it is unavailable the card goes to the
   dashboard only.
 - CVSS and the drafts are starting points for a human, never final.
-- Not yet published to PyPI.
+- Not published to PyPI. Install it from this repository.
 
 ## Roadmap
 

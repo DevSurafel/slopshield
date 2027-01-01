@@ -111,12 +111,3 @@ Ask three questions:
 3. Would you have saved time?
 
 [`launch/outreach-note.md`](launch/outreach-note.md) has a message you can adapt.
-
-## Before you announce it
-
-- [ ] Step 3 done on at least ten reports you picked yourself, with the mistakes written down
-- [ ] One maintainer has tried it
-- [ ] The demo GIF is recorded ([how](launch/record-demo.md))
-- [ ] The numbers in `launch/` match [`bench/RESULTS.md`](../bench/RESULTS.md)
-- [ ] No secrets in the repository or its history
-- [ ] The repository is public, with issues and private vulnerability reporting turned on

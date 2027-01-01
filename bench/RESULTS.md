@@ -3,8 +3,8 @@
 Regenerate with `python -m bench.run`. Every number here is measured by that command; nothing is written by hand. How each number is obtained, and the safety boundary on what the benchmark runs, is described in `bench/README.md` and `bench/run.py`.
 
 - SlopShield version: 0.1.0
-- Generated: 2026-12-23 20:53 UTC
-- Run time: 97 s
+- Generated: 2027-01-01 13:59 UTC
+- Run time: 100 s
 
 ## Summary
 

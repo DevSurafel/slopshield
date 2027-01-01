@@ -10,24 +10,29 @@ import secrets
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
 import httpx
 from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .. import __version__
-from ..card import STATE_LABEL
+from ..card import NEXT_STEP, STATE_LABEL
+from ..drafts import reply
 from ..github import App
-from ..store import RESOLUTIONS, ReportRow, Store
+from ..models import TriageResult
+from ..store import RESOLUTIONS, JobRow, ReportRow, Store, now
 from .settings import Settings
 from .webhooks import to_job, valid_signature
 from .worker import Worker
@@ -36,6 +41,19 @@ log = logging.getLogger("slopshield.server")
 HERE = Path(__file__).parent
 MAX_BODY = 25_000_000  # GitHub caps webhook payloads at 25 MB
 ROLES = {"admin": {"admin"}, "write": {"admin", "write"}}
+REPRO_LABEL = {
+    "reproduced": "Reproduced",
+    "not_reproduced": "Did not reproduce",
+    "build_failed": "Build failed",
+    "no_poc": "None given",
+    "skipped": "Not run",
+}
+ERROR_TITLE = {
+    400: "That didn't work",
+    403: "That didn't work",
+    404: "Not found",
+    502: "GitHub could not be reached",
+}
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
@@ -100,6 +118,69 @@ def render_markdown(card: str) -> Markup:
     return Markup(html)  # noqa: S704 - markdown-it escapes everything the card quotes
 
 
+def card_body(card: str) -> str:
+    """The card without its title, verdict and next step, which the page shows on its own."""
+    lines = card.splitlines()
+    for number, line in enumerate(lines[:14]):
+        if line.startswith("> "):
+            rest = lines[number + 1 :]
+            while rest and (not rest[0].strip() or rest[0].startswith("**Next step:**")):
+                rest = rest[1:]
+            return "\n".join(rest)
+    return card
+
+
+def ago(when: datetime) -> str:
+    seconds = max(0, int((now() - when).total_seconds()))
+    for size, unit in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if seconds >= size:
+            count = seconds // size
+            return f"{count} {unit}{'' if count == 1 else 's'} ago"
+    return "just now"
+
+
+def key_facts(result: dict[str, Any]) -> list[tuple[str, str]]:
+    """The few results a maintainer looks for first."""
+    facts: list[tuple[str, str]] = []
+    verification = result.get("verification") or {}
+    checked = [
+        c for c in verification.get("claims") or []
+        if c["kind"] != "behavior" and c["status"] != "unverifiable"
+    ]  # fmt: skip
+    if checked:
+        good = sum(c["status"] == "verified" for c in checked)
+        facts.append(("Claims found in the code", f"{good} of {len(checked)}"))
+    repro = result.get("repro") or {}
+    against = len(verification.get("facts") or [])
+    if against and repro.get("outcome") != "reproduced":
+        facts.append(("Facts against it", str(against)))
+    if repro:
+        facts.append(("Proof of concept", REPRO_LABEL.get(repro["outcome"], repro["outcome"])))
+    bisect = result.get("bisect") or {}
+    if bisect.get("first_affected_tag"):
+        last = bisect.get("last_affected_tag")
+        first = bisect["first_affected_tag"]
+        facts.append(
+            ("Releases affected", first if last in (None, first) else f"{first} to {last}")
+        )
+    severity = result.get("severity")
+    if severity:
+        facts.append(("Severity (draft)", f"{severity['score']} {severity['rating']}"))
+    similar = (result.get("dedup") or {}).get("candidates") or []
+    if similar:
+        facts.append(("Similar known issues", str(len(similar))))
+    return facts
+
+
+def job_for(row: ReportRow) -> dict[str, Any] | None:
+    """The job that checks this report again, if it came from GitHub."""
+    kinds = {"github_issue": "issue", "github_advisory": "advisory", "github_pr": "pull_request"}
+    kind = kinds.get(row.source)
+    if kind is None or not row.source_id:
+        return None
+    return {"repo": row.repo, "kind": kind, "target": row.source_id.removeprefix("#")}
+
+
 def create_app(
     settings: Settings | None = None,
     store: Store | None = None,
@@ -112,7 +193,8 @@ def create_app(
     access = Access(github, settings.dashboard_role)
     worker = Worker(store, github, settings)
     templates = Jinja2Templates(directory=HERE / "templates")
-    templates.env.globals.update(state_label=STATE_LABEL, version=__version__)
+    templates.env.globals.update(state_label=STATE_LABEL, next_step=NEXT_STEP, version=__version__)
+    templates.env.filters["ago"] = ago
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -151,6 +233,21 @@ def create_app(
             return Response(status_code=401, headers={"HX-Redirect": "/login"})
         return RedirectResponse("/login", status_code=303)
 
+    @app.exception_handler(StarletteHTTPException)
+    async def error_page(request: Request, exc: StarletteHTTPException) -> Response:
+        """A page for people, JSON for GitHub and scripts."""
+        if "text/html" not in request.headers.get("accept", ""):
+            return await http_exception_handler(request, exc)
+        context = {
+            "login": request.session.get("login"),
+            "csrf": request.session.get("csrf", ""),
+            "title": ERROR_TITLE.get(exc.status_code, "Something went wrong"),
+            "detail": exc.detail,
+        }
+        return templates.TemplateResponse(
+            request, "error.html", context, status_code=exc.status_code
+        )
+
     def user(request: Request) -> str:
         login = request.session.get("login")
         if not login:
@@ -160,11 +257,47 @@ def create_app(
     def visible(login: str) -> list[str]:
         return [r for r in store.repos() if access.can_see(login, r)]
 
+    def jobs_for(login: str) -> list[dict[str, Any]]:
+        """Checks that wait, run or failed. Only ids are shown, never report text."""
+        out = []
+        seen: set[tuple[str, ...]] = set()
+        for job in store.open_jobs():
+            payload = job.payload
+            key = tuple(str(payload.get(k)) for k in ("repo", "kind", "target"))
+            if key in seen:  # only the newest try of the same report
+                continue
+            seen.add(key)
+            repo = str(payload.get("repo", ""))
+            if not repo or not access.can_see(login, repo):
+                continue
+            kind = str(payload.get("kind", "")).replace("_", " ")
+            out.append(
+                {
+                    "id": job.id,
+                    "repo": repo,
+                    "what": f"{kind} {payload.get('target', '')}",
+                    "status": job.status,
+                    "error": job.error,
+                    "created_at": job.created_at,
+                }
+            )
+        return out
+
+    def job_of(login: str, job_id: int) -> JobRow:
+        job = store.get_job(job_id)
+        if job is None or job.status != "failed" or not job.payload:
+            raise HTTPException(404, "This check is no longer waiting for an answer.")
+        if not access.can_see(login, str(job.payload.get("repo", ""))):
+            raise HTTPException(404, "This check is no longer waiting for an answer.")
+        return job
+
     def report_for(login: str, report_id: str) -> ReportRow:
         row = store.get(report_id)
         # The same answer for "missing" and "not yours", so ids can't be probed.
         if row is None or not access.can_see(login, row.repo):
-            raise HTTPException(404, "No such report")
+            raise HTTPException(
+                404, "There is no such report, or your account does not maintain its repository."
+            )
         return row
 
     # -- webhooks ------------------------------------------------------------------------------
@@ -293,7 +426,9 @@ def create_app(
             "repo": repo if repo in repos else "",
             "repos": repos,
             "states": STATE_LABEL,
-            "count": len(rows),
+            "counts": store.counts(chosen),
+            "jobs": jobs_for(login),
+            "security_label": settings.security_label,
         }
         name = "_queue.html" if request.headers.get("HX-Target") == "queue" else "queue.html"
         return templates.TemplateResponse(request, name, context)
@@ -303,6 +438,10 @@ def create_app(
         login = user(request)
         row = report_for(login, report_id)
         repro = row.result.get("repro") or {}
+        answer = ""
+        if row.kind == "report" and not row.resolution:
+            answer = reply(TriageResult.model_validate(row.result))
+        again = job_for(row)
         return templates.TemplateResponse(
             request,
             "report.html",
@@ -310,7 +449,16 @@ def create_app(
                 "login": login,
                 "csrf": request.session.get("csrf", ""),
                 "row": row,
-                "card": render_markdown(row.card),
+                "card": render_markdown(card_body(row.card)),
+                "headline": row.result["verdict"]["headline"].replace("`", ""),
+                "facts": key_facts(row.result),
+                "reply": answer,
+                "can_recheck": again is not None,
+                "checking": again is not None
+                and any(
+                    j.status != "failed" and all(j.payload.get(k) == v for k, v in again.items())
+                    for j in store.open_jobs()
+                ),
                 "resolutions": RESOLUTIONS,
                 "has_log": bool(repro.get("log_path")),
                 "source_url": _safe_url(row.result["report"].get("source_url")),
@@ -340,6 +488,34 @@ def create_app(
             raise HTTPException(400, "Unknown resolution")
         store.resolve(row.id, None if resolution == "reopen" else resolution)
         return RedirectResponse(f"/reports/{row.id}", 303)
+
+    @app.post("/reports/{report_id}/recheck")
+    def recheck(request: Request, report_id: str, csrf: Annotated[str, Form()] = "") -> Response:
+        login = user(request)
+        check_csrf(request, csrf)
+        row = report_for(login, report_id)
+        job = job_for(row)
+        if job is None:
+            raise HTTPException(
+                400, "Only reports that came from GitHub can be checked again here."
+            )
+        store.request(job)
+        return RedirectResponse(f"/reports/{row.id}", 303)
+
+    @app.post("/jobs/{job_id}/{action}")
+    def answer_job(
+        request: Request, job_id: int, action: str, csrf: Annotated[str, Form()] = ""
+    ) -> Response:
+        login = user(request)
+        check_csrf(request, csrf)
+        job = job_of(login, job_id)
+        if action not in ("retry", "dismiss"):
+            raise HTTPException(404, "Not found")
+        if action == "retry":
+            # requested_by stays in the payload, so the worker checks that person again.
+            store.request(dict(job.payload))
+        store.close_failed(job_id)
+        return RedirectResponse("/", 303)
 
     return app
 

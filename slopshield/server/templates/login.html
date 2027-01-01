@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
 {% block main %}
-<section class="login">
-  <h1>Verify before you read.</h1>
-  <p>Reports here can be under embargo. Only maintainers of a repository can see its queue.</p>
-  <a class="button" href="/login/github">Sign in with GitHub</a>
+<section class="note">
+  <h1>Verify before you read</h1>
+  <p>SlopShield checks incoming security reports against your code, so you can see which ones need you
+  first and why.</p>
+  <p><a class="button primary" href="/login/github">Sign in with GitHub</a></p>
+  <p class="muted">Reports can be under embargo, so you only see repositories that you maintain.
+  Signing in shares your GitHub user name and nothing else.</p>
 </section>
 {% endblock %}
