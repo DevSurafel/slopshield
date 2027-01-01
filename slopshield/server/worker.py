@@ -62,7 +62,11 @@ class Worker:
             outcome = self.handle(payload)
         except Exception as exc:
             log.exception("job %s failed (%s %s)", job.id, payload.get("repo"), payload.get("kind"))
-            self.store.finish_job(job.id, f"{type(exc).__name__}: {exc}"[:500])
+            # Our own errors explain themselves. For others the type is often the only clue.
+            own = type(exc).__module__.startswith("slopshield.")
+            self.store.finish_job(
+                job.id, (str(exc) if own else f"{type(exc).__name__}: {exc}")[:500]
+            )
         else:
             self.store.finish_job(job.id)
             if outcome is not None:

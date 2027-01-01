@@ -1,21 +1,48 @@
 {% extends "base.html" %}
 {% block title %}{{ row.title }}{% endblock %}
 {% block main %}
-<div class="bar">
-  <a href="/">Back to the queue</a>
-  {% if source_url %}<a href="{{ source_url }}" rel="noreferrer noopener">Open on GitHub</a>{% endif %}
-  {% if has_log %}<a href="/reports/{{ row.id }}/log">Full logs</a>{% endif %}
-  <form method="post" action="/reports/{{ row.id }}/resolution">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    {% if row.resolution %}
-    <span class="muted">Marked {{ row.resolution }}</span>
+<p class="crumbs">
+  <a href="/">Queue</a> <span class="muted">{{ row.repo }}{% if row.source_id %} · {{ row.source_id }}{% endif %} · checked {{ row.updated_at|ago }}</span>
+</p>
+<section class="verdict {{ row.state }}">
+  <div class="score"><b>{{ row.priority }}</b><span>priority <br>of 100</span></div>
+  <div class="says">
+    <span class="state {{ row.state }}">{{ state_label[row.state] }}</span>
+    <h1>{{ row.title }}</h1>
+    <p class="headline">{{ headline }}</p>
+    {% if row.kind == "report" and not row.resolution %}<p><b>Next step:</b> {{ next_step[row.state] }}</p>{% endif %}
+  </div>
+</section>
+{% if facts %}
+<dl class="facts">
+  {% for name, value in facts %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
+<form class="bar" method="post" action="/reports/{{ row.id }}/resolution">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if reply %}<button type="button" {% if row.state != "ready_for_human" %}class="primary" {% endif %}data-copy="reply" hidden>Copy reply to the reporter</button>{% endif %}
+  {% if source_url %}<a class="button" href="{{ source_url }}" rel="noreferrer noopener">Open on GitHub</a>{% endif %}
+  {% if can_recheck %}
+  {% if checking %}<span class="muted">Being checked again. Reload in a moment.</span>
+  {% else %}<button formaction="/reports/{{ row.id }}/recheck">Check again</button>{% endif %}
+  {% endif %}
+  {% if has_log %}<a class="button" href="/reports/{{ row.id }}/log">Full logs</a>{% endif %}
+  <span class="decide">
+  {% if row.resolution %}
+    <span>You marked this as <b>{{ row.resolution }}</b></span>
     <button name="resolution" value="reopen">Reopen</button>
-    {% else %}
-    {% for item in resolutions %}
-    <button name="resolution" value="{{ item }}">Mark {{ item }}</button>
+  {% else %}
+    <span class="muted">Mark as</span>
+    {% for item in resolutions %}<button name="resolution" value="{{ item }}">{{ item|capitalize }}</button>
     {% endfor %}
-    {% endif %}
-  </form>
-</div>
+  {% endif %}
+  </span>
+</form>
+{% if reply %}
+<details class="reply">
+  <summary>Reply to the reporter (a draft, nothing is sent)</summary>
+  <pre id="reply">{{ reply }}</pre>
+</details>
+{% endif %}
 <article class="card">{{ card }}</article>
 {% endblock %}

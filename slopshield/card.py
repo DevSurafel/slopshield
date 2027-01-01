@@ -117,12 +117,14 @@ def _claims(result: TriageResult) -> list[str]:
         head, rest = table[:14], table[14:]
         out += head
         if rest:
-            out += ["", _details(f"{len(rest)} more claims", "\n".join(table[:2] + rest))]
+            noun = "claim" if len(rest) == 1 else "claims"
+            out += ["", _details(f"{len(rest)} more {noun}", "\n".join(table[:2] + rest))]
     else:
         out.append("The report names no file, function, version or code that can be checked.")
     if behavior:
         listed = "\n".join(f"- {esc(c.text)}" for c in behavior)
-        title = f"{len(behavior)} statements about behavior (not checkable statically)"
+        noun = "statement" if len(behavior) == 1 else "statements"
+        title = f"{len(behavior)} {noun} about behavior (not checkable statically)"
         out += ["", _details(title, listed)]
     return out
 
@@ -182,8 +184,10 @@ def render_card(result: TriageResult) -> str:
         out += [""] + [f"- {esc(o)}" for o in verdict.observations]
     if result.notes:
         out += [""] + [f"- {esc(n)}" for n in result.notes]
-    out += ["", *_claims(result)]
     out += ["", *_facts(result)]
+    if verdict and verdict.missing:
+        out += ["", "### What to ask the reporter"] + [f"- {esc(m, 500)}" for m in verdict.missing]
+    out += ["", *_claims(result)]
     out += ["", *_reproduction(result)]
 
     if result.dedup is not None:
@@ -234,9 +238,6 @@ def render_card(result: TriageResult) -> str:
             "",
             _details("Why each metric", rows),
         ]
-
-    if verdict and verdict.missing:
-        out += ["", "### What to ask the reporter"] + [f"- {esc(m)}" for m in verdict.missing]
 
     if result.drafts:
         parts = [

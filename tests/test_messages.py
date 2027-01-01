@@ -17,7 +17,7 @@ def fake_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str) ->
     folder.mkdir()
     (folder / "docker").write_text(f"#!/bin/sh\n{script}\n")
     (folder / "docker").chmod(0o755)
-    monkeypatch.setenv("PATH", f"{folder}:/bin")
+    monkeypatch.setenv("PATH", str(folder))
     monkeypatch.delenv("SLOPSHIELD_ENGINE", raising=False)
 
 

@@ -151,6 +151,23 @@ class Store:
         with self.session() as session:
             return list(session.scalars(select(ReportRow.repo).distinct().order_by(ReportRow.repo)))
 
+    def counts(self, repos: list[str]) -> dict[str, int]:
+        """Open reports per state, plus "" for all open ones and "resolved"."""
+        out = {"": 0, "resolved": 0}
+        query = (
+            select(ReportRow.state, ReportRow.resolution.is_not(None), func.count())
+            .where(ReportRow.repo.in_(repos))
+            .group_by(ReportRow.state, ReportRow.resolution.is_not(None))
+        )
+        with self.session() as session:
+            for state, resolved, number in session.execute(query):
+                if resolved:
+                    out["resolved"] += number
+                else:
+                    out[state] = out.get(state, 0) + number
+                    out[""] += number
+        return out
+
     def resolve(self, report_id: str, resolution: str | None) -> bool:
         if resolution is not None and resolution not in RESOLUTIONS:
             raise ValueError(f"resolution must be one of {', '.join(RESOLUTIONS)}")
@@ -212,6 +229,41 @@ class Store:
         except IntegrityError:
             return False
         return True
+
+    def open_jobs(self) -> list[JobRow]:
+        """Jobs that are waiting, running or failed, the newest first."""
+        query = (
+            select(JobRow)
+            .where(JobRow.status.in_(("queued", "running", "failed")))
+            .order_by(JobRow.id.desc())
+            .limit(200)
+        )
+        with self.session() as session:
+            return list(session.scalars(query))
+
+    def get_job(self, job_id: int) -> JobRow | None:
+        with self.session() as session:
+            return session.get(JobRow, job_id)
+
+    def request(self, payload: dict[str, Any]) -> bool:
+        """Queue a check a maintainer asked for. False if the same one is already waiting."""
+        same = ("repo", "kind", "target")
+        for job in self.open_jobs():
+            if job.status != "failed" and all(job.payload.get(k) == payload[k] for k in same):
+                return False
+        return self.enqueue(f"manual-{uuid.uuid4().hex}", payload)
+
+    def close_failed(self, job_id: int) -> None:
+        """Put a failed job away, and older failures of the same report with it."""
+        wanted = self.get_job(job_id)
+        if wanted is None:
+            return
+        same = ("repo", "kind", "target")
+        with self.session() as session:
+            for job in session.scalars(select(JobRow).where(JobRow.status == "failed")):
+                if all(job.payload.get(k) == wanted.payload.get(k) for k in same):
+                    job.status = "closed"
+                    job.payload = {}
 
     def next_job(self, *, stale_after: timedelta = timedelta(hours=3)) -> JobRow | None:
         with self.session() as session:

@@ -1,25 +1,65 @@
-{% if not clusters %}
-<p class="empty">
-  {% if not repos %}
-  No reports yet for a repository you maintain. New reports show up here after the app is installed on a
-  repository and a report comes in.
-  {% else %}
-  Nothing here right now.
+{% set suffix = "&repo=" ~ repo|urlencode if repo else "" %}
+{% set waiting = jobs|rejectattr("status", "equalto", "failed")|list %}
+{% set failed = jobs|selectattr("status", "equalto", "failed")|list %}
+{% if waiting %}
+<p class="status" role="status"><span class="pulse"></span>
+  Checking {{ waiting|map(attribute="what")|unique|list|reverse|join(", ")|truncate(90) }}. This page updates by itself.</p>
+{% endif %}
+{% for job in failed[:5] %}
+<section class="failed">
+  <div>
+    <strong>Could not check {{ job.what }} in {{ job.repo }}</strong>
+    <span class="muted">{{ job.created_at|ago }}</span>
+    <p>{{ job.error }}</p>
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button formaction="/jobs/{{ job.id }}/retry">Try again</button>
+    <button class="link" formaction="/jobs/{{ job.id }}/dismiss">Dismiss</button>
+  </form>
+</section>
+{% endfor %}
+{% if repos %}
+<nav class="filters" aria-label="Verdict">
+  <a href="/?state={{ suffix }}" {% if not state %}aria-current="page"{% endif %}>Open <span>{{ counts[""] }}</span></a>
+  {% for key, label in states.items() %}
+  {% if counts.get(key) or state == key %}
+  <a href="/?state={{ key }}{{ suffix }}" {% if state == key %}aria-current="page"{% endif %}>{{ label }} <span>{{ counts.get(key, 0) }}</span></a>
   {% endif %}
-</p>
+  {% endfor %}
+  <a href="/?state=resolved{{ suffix }}" {% if state == "resolved" %}aria-current="page"{% endif %}>Resolved <span>{{ counts["resolved"] }}</span></a>
+</nav>
+{% endif %}
+{% if not clusters %}
+  {% if repos %}
+  <p class="empty">{% if state %}No reports here.{% else %}Nothing is waiting for you.{% endif %}</p>
+  {% else %}
+  <section class="note">
+    <h2>No reports yet</h2>
+    <p>To see your first one:</p>
+    <ol>
+      <li>Install the GitHub App on a repository that you maintain.</li>
+      <li>Open an issue there and add the label <code>{{ security_label }}</code>, or write
+        <code>/slopshield triage</code> in a comment on an issue.</li>
+      <li>Wait a moment. The report appears here by itself.</li>
+    </ol>
+    <p class="muted">Nothing happens? Open <b>Advanced</b> in the app's settings on GitHub. It lists what
+      GitHub sent and the answer it got.</p>
+  </section>
+  {% endif %}
 {% endif %}
 {% for rows in clusters %}
-<section class="cluster{% if rows|length > 1 %} grouped{% endif %}">
+<section class="cluster">
   {% if rows|length > 1 %}<p class="muted">{{ rows|length }} reports that look like the same bug</p>{% endif %}
   {% for row in rows %}
   <a class="row" href="/reports/{{ row.id }}">
-    <span class="priority">{{ row.priority }}</span>
+    <span class="priority" title="Priority out of 100">{{ row.priority }}</span>
     <span class="what">
       <strong>{{ row.title }}</strong>
-      <span class="muted">{{ row.result.verdict.headline|replace("`", "") }}</span>
-      <span class="muted meta">{{ row.repo }} · {{ row.kind|replace("_", " ") }}{% if row.source_id %} {{ row.source_id }}{% endif %} · {{ row.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</span>
+      <span>{{ row.result.verdict.headline|replace("`", "") }}</span>
+      <span class="muted meta">{{ row.repo }} · {{ row.kind|replace("_", " ") }}{% if row.source_id %} {{ row.source_id }}{% endif %} · <time datetime="{{ row.updated_at.isoformat() }}Z" title="{{ row.updated_at.strftime("%Y-%m-%d %H:%M") }} UTC">{{ row.updated_at|ago }}</time></span>
     </span>
-    <span class="state {{ row.state }}">{{ row.resolution or state_label[row.state] }}</span>
+    <span class="state {{ row.state }}">{{ "Marked " ~ row.resolution if row.resolution else state_label[row.state] }}</span>
   </a>
   {% endfor %}
 </section>
