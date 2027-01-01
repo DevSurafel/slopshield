@@ -109,5 +109,3 @@ Ask three questions:
 1. Did it put any true report too low?
 2. For the rejected ones, did it name the reason you had?
 3. Would you have saved time?
-
-[`launch/outreach-note.md`](launch/outreach-note.md) has a message you can adapt.

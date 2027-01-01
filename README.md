@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img src="docs/images/hero-light.png" width="100%" alt="SlopShield: verify before you read. A report says nothing checks the size before a strcpy in lib/ws.c. SlopShield shows that line 1283 checks it, and asks which input still gets past.">
-</picture>
+<img src="docs/images/banner.png" width="100%" alt="SlopShield: verify before you read. A report says nothing checks the size before a strcpy in lib/ws.c. SlopShield shows that line 1283 checks it, and asks which input still gets past.">
 
 <p align="center">
   <a href="https://github.com/DevSurafel/slopshield/actions/workflows/ci.yml"><img src="https://github.com/DevSurafel/slopshield/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
